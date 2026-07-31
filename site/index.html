@@ -140,6 +140,30 @@
       .final .code .y { color: var(--yellow); }
       .final .cta { display: flex; gap: 12px; justify-content: center; margin-top: 26px; flex-wrap: wrap; }
 
+      .preview-cap { font-family: ui-monospace, Menlo, monospace; font-size: 12px; color: var(--dim-2); margin: 18px 0 8px; }
+      /* install buttons */
+      .install { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+      @media (max-width: 820px) { .install { grid-template-columns: 1fr; } }
+      .ic { text-align: left; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 20px; cursor: pointer; transition: all .15s; display: flex; flex-direction: column; gap: 5px; }
+      .ic:hover { border-color: var(--yellow); transform: translateY(-2px); }
+      .ic .ic-t { font-weight: 700; font-size: 16px; }
+      .ic .ic-s { color: var(--dim); font-size: 13px; }
+      .ic.copied { border-color: var(--yellow); }
+      .ic.copied .ic-t::after { content: " ✓ copied"; color: var(--yellow); }
+      .manual { margin-top: 14px; color: var(--dim); font-size: 13px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+      .manual code { font-family: ui-monospace, Menlo, monospace; font-size: 12px; background: var(--bg-2); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; color: var(--text); }
+      .copyc { background: var(--panel-2); border: 1px solid var(--line); color: var(--dim); border-radius: 6px; font-size: 12px; padding: 5px 10px; cursor: pointer; }
+      .copyc:hover { color: var(--text); }
+      /* sign-in cards */
+      .signin { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+      @media (max-width: 820px) { .signin { grid-template-columns: 1fr; } }
+      .scard { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 20px; }
+      .scard.hl { border-color: color-mix(in srgb, var(--yellow) 55%, var(--line)); background: color-mix(in srgb, var(--yellow) 6%, var(--panel)); }
+      .scard .sk { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--yellow); }
+      .scard h3 { font-size: 18px; margin: 10px 0 7px; }
+      .scard p { color: var(--dim); font-size: 14px; margin: 0 0 12px; }
+      .scard code { font-family: ui-monospace, Menlo, monospace; font-size: 12px; background: var(--bg-2); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; color: var(--text); display: inline-block; }
+
       footer { border-top: 1px solid var(--line); margin-top: 60px; padding: 30px; display: flex; gap: 18px; align-items: center; flex-wrap: wrap; font-size: 13px; color: var(--dim); }
       footer .logo { font-size: 18px; }
       footer a:hover { color: var(--text); }
@@ -154,7 +178,7 @@
         <a href="#showcase">Showcase</a>
         <a href="#features">Features</a>
         <a href="#compare">vs Higgsfield</a>
-        <a href="#start">Docs</a>
+        <a href="https://github.com/VedSoni-dev/openfield#readme">Docs</a>
       </div>
       <div class="right">
         <span style="color:var(--dim);font-size:14px;font-weight:600">Pricing: <span class="yellow">Free</span></span>
@@ -190,7 +214,8 @@
           <p class="sub">The open-source AI cinema studio. Bring your own model keys — Seedance, Kling, Veo, Wan — and get the full <b>preset library, Cinema Studio, Soul ID, locations, and a real Hermes agent</b>. No subscription. No markup.</p>
         </section>
 
-        <!-- GENERATION BAR -->
+        <!-- GENERATION BAR (preview of the actual Studio) -->
+        <div class="preview-cap">▸ a preview of the Studio you run locally</div>
         <div class="genbar">
           <div class="gpills">
             <span class="gpill"><span class="k"></span> Genre: <b>Action</b></span>
@@ -200,7 +225,7 @@
           </div>
           <div class="prow">
             <div class="ptext">Describe your scene — use @ to add a character or location…</div>
-            <button class="gen"><span class="tri"></span> Generate</button>
+            <a class="gen" href="#start"><span class="tri"></span> Generate</a>
           </div>
           <div class="gctrls">
             <span class="seg"><span>Image</span><span class="on">Video</span></span>
@@ -244,20 +269,30 @@
           </tbody>
         </table>
 
-        <!-- FINAL -->
-        <section class="final" id="start">
+        <!-- INSTALL -->
+        <div class="shead" id="start"><h2>Install with your coding agent</h2><span class="more">one click · it clones, builds &amp; runs openfield for you</span></div>
+        <div class="install">
+          <button class="ic" data-agent="Claude Code"><span class="ic-t">Install with Claude Code</span><span class="ic-s">copies a setup prompt → paste into Claude Code</span></button>
+          <button class="ic" data-agent="Codex"><span class="ic-t">Install with Codex</span><span class="ic-s">copies a setup prompt → paste into Codex</span></button>
+          <button class="ic" data-agent="Cursor"><span class="ic-t">Install with Cursor</span><span class="ic-s">copies a setup prompt → paste into Cursor</span></button>
+        </div>
+        <div class="manual">Prefer the terminal? <code>git clone https://github.com/VedSoni-dev/openfield &amp;&amp; cd openfield &amp;&amp; npm install &amp;&amp; npm run build &amp;&amp; npx openfield ui</code> <button class="copyc" data-copy="git clone https://github.com/VedSoni-dev/openfield && cd openfield && npm install && npm run build && npx openfield ui">copy</button></div>
+
+        <!-- BRING YOUR MODEL -->
+        <div class="shead"><h2>Bring your model — free</h2><span class="more">no markup · your keys or your existing agent login</span></div>
+        <div class="signin">
+          <div class="scard"><div class="sk">Video</div><h3>Your provider key</h3><p>A <b>fal</b> or <b>Replicate</b> key runs Seedance, Kling, Veo, Wan — you pay the provider directly, openfield takes nothing.</p><code>FAL_KEY=…</code></div>
+          <div class="scard"><div class="sk">Director · option 1</div><h3>OpenRouter</h3><p>A free-tier OpenRouter key drives the Hermes director.</p><code>OPENROUTER_API_KEY=…</code></div>
+          <div class="scard hl"><div class="sk">Director · option 2 — no key</div><h3>Sign in with Claude Code / Codex</h3><p>Already have Claude Code or Codex installed and signed in? openfield drives the director through it — <b>no API key at all.</b></p><code>OPENFIELD_LLM_BACKEND=claude</code></div>
+        </div>
+
+        <div class="final">
           <h2>Stop renting<br />the buttons.</h2>
-          <div class="code">
-            <span class="c"># your key, the whole studio</span><br />
-            git clone <span class="y">github.com/VedSoni-dev/openfield</span><br />
-            npm install &amp;&amp; npm run build<br />
-            openfield <span class="y">ui</span>
-          </div>
           <div class="cta">
-            <a href="https://github.com/VedSoni-dev/openfield" class="btn y">Get openfield</a>
-            <a href="#features" class="btn ghost">See features</a>
+            <a href="https://github.com/VedSoni-dev/openfield" class="btn y">Star on GitHub</a>
+            <a href="#start" class="btn ghost">Install</a>
           </div>
-        </section>
+        </div>
 
         <footer>
           <div class="logo">open<b class="yellow">field</b></div>
@@ -278,7 +313,29 @@
         ["FPV Flythrough", "wan-2.2", "fpv", "18.7K", "142"],
         ["Whip Transition", "hunyuan", "whip", "15.2K", "97"],
       ];
-      document.getElementById("gallery").innerHTML = shots.map(([t, m, mv, v, l]) => `
+      // robust clipboard copy (falls back when the async API is unavailable)
+      function copyText(t) {
+        try { if (navigator.clipboard && window.isSecureContext) { navigator.clipboard.writeText(t).catch(() => fallbackCopy(t)); return; } } catch (e) {}
+        fallbackCopy(t);
+      }
+      function fallbackCopy(t) {
+        const ta = document.createElement("textarea"); ta.value = t; ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.appendChild(ta); ta.select();
+        try { document.execCommand("copy"); } catch (e) {}
+        document.body.removeChild(ta);
+      }
+      // install buttons — copy a ready setup prompt for the chosen agent
+      const INSTALL_PROMPT = "Set up openfield (open-source AI cinema studio) on my machine: clone https://github.com/VedSoni-dev/openfield, run `npm install && npm run build`, then start it with `npx openfield ui` and open the printed localhost URL. If it needs a video-model key, ask me for my FAL_KEY. For the director you can either use my OPENROUTER_API_KEY or set OPENFIELD_LLM_BACKEND=claude to use my existing agent login.";
+      document.querySelectorAll(".ic").forEach((b) => (b.onclick = () => {
+        copyText(INSTALL_PROMPT);
+        b.classList.add("copied"); setTimeout(() => b.classList.remove("copied"), 1600);
+      }));
+      document.querySelectorAll(".copyc").forEach((b) => (b.onclick = () => {
+        copyText(b.dataset.copy); const o = b.textContent; b.textContent = "copied ✓"; setTimeout(() => (b.textContent = o), 1400);
+      }));
+
+      const shots2 = shots;
+      document.getElementById("gallery").innerHTML = shots2.map(([t, m, mv, v, l]) => `
         <div class="vid" data-m="${mv}">
           <div class="poster"><div class="gl"></div><div class="subj"></div></div>
           <div class="grad"></div>

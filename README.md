@@ -21,6 +21,13 @@ cp .env.example .env    # add ONE key to start (FAL_KEY is highest leverage)
 
 Node ≥ 20.
 
+### The Director's brain — two ways, both free
+
+- **OpenRouter** — `OPENROUTER_API_KEY=…` runs the real Nous Hermes 3 (free tier).
+- **Your existing agent (no API key)** — already signed into **Claude Code** or
+  **Codex**? Set `OPENFIELD_LLM_BACKEND=claude` (or `codex`) and openfield drives
+  the Director through your local agent login. No key at all.
+
 ## Use
 
 ### CLI

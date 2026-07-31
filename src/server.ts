@@ -66,6 +66,10 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL): Promise
     if (req.method === "GET" && p === "/api/presets") return json(res, 200, PRESETS), true;
     if (req.method === "GET" && p === "/api/cinema") return json(res, 200, CINEMA_GROUPS), true;
     if (req.method === "GET" && p === "/api/recipes") return json(res, 200, RECIPES), true;
+    if (req.method === "GET" && p === "/api/llm") {
+      const { llmStatus } = await import("./orchestrator/index.js");
+      return json(res, 200, llmStatus()), true;
+    }
 
     // --- Assembly & export ---
     if (p.startsWith("/api/assemble") || p.startsWith("/api/export")) {
