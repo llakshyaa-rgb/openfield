@@ -47,7 +47,7 @@ export async function runStoryboard(
         character: opts.character,
         durationSec: s.durationSec,
         negativePrompt: s.negativePrompt,
-        withAudio: Boolean(s.audioNotes),
+        withAudio: Boolean(s.audioNotes && /generate|native|synchronized|sync audio/i.test(s.audioNotes)),
       });
       provider = prov;
       if (job.status === "failed") {
