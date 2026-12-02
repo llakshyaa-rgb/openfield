@@ -40,14 +40,15 @@ describe("Comfy Router request mapping", () => {
       prompt: "A continuous action",
       model: "wan-3.0-comfy",
       providerModel: "wan/wan3.0-video",
-      image: "https://example.com/start.png",
-      endImage: "https://example.com/end.png",
-      references: ["https://example.com/character.png"],
+      image: "data:image/png;base64,Zm9v",
+      endImage: "data:image/png;base64,Zm9v",
+      references: ["data:image/png;base64,Zm9v"],
       durationSec: 10,
       aspectRatio: "9:16",
       resolution: "720p",
     });
     expect(input.input.media).toHaveLength(3);
+    expect(input.input.media[0].url).toMatch(/^data:image\\/png;base64,/);
     expect(input.parameters.ratio).toBe("adaptive");
   });
 
