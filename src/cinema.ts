@@ -127,7 +127,14 @@ export function cinemaFragment(sel: CinemaSelection): { phrase: string; params: 
   const chosen = order.map((g) => opt(g, sel[g])).filter(Boolean) as CinemaOption[];
   const params: Record<string, unknown> = {};
   for (const c of chosen) Object.assign(params, c.params ?? {});
-  const extraLabels: Record<string, string> = { shotSize: 'Shot size', depthOfField: 'Depth of field', lighting: 'Lighting', composition: 'Composition', movement: 'Camera movement', transition: 'Transition', color: 'Color palette', performance: 'Performance', action: 'Action' };
-  const extra = Object.entries(sel).filter(([key, value]) => !(key in CINEMA_GROUPS) && !!value && !!extraLabels[key]).map(([key, value]) => extraLabels[key] + ': ' + String(value).trim());
+  const extraLabels: Record<string, string> = {
+    shotSize: "Shot size", angle: "Camera angle", lens: "Lens", focalLength: "Focal length",
+    cameraHeight: "Camera height", depthOfField: "Depth of field", lighting: "Lighting",
+    composition: "Composition", movement: "Camera movement", transition: "Transition",
+    color: "Color palette", performance: "Performance", action: "Action",
+  };
+  const extra = Object.entries(sel)
+    .filter(([key, value]) => !!value && !!extraLabels[key] && !(key in CINEMA_GROUPS && opt(key as CinemaGroup, value)))
+    .map(([key, value]) => extraLabels[key] + ": " + String(value).trim());
   return { phrase: [...chosen.map((c) => c.phrase), ...extra].filter(Boolean).join('. '), params };
 }
