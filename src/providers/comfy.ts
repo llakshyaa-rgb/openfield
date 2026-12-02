@@ -45,6 +45,7 @@ function withKlingRefs(prompt: string, count: number): string {
   return `${prompt} (References: ${Array.from({ length: count }, (_, i) => `<<<image_${i + 1}>>>`).join(", ")})`;
 }
 
+function asOneOrMany<T>(items: T[]): T | T[] { return items.length === 1 ? items[0] : items; }
 function nearest(value: number, allowed: number[], fallback: number): number {
   return allowed.reduce((best, candidate) => Math.abs(candidate - value) < Math.abs(best - value) ? candidate : best, fallback);
 }
@@ -58,6 +59,7 @@ function dimensions(ratio: string, pixels: number): string {
 function imageResolution(providerModel: string, value: string): string {
   const lower = value.toLowerCase();
   if (providerModel === "bfl/flux-3-image") return lower === "4k" ? "4k" : lower === "1080p" || lower === "2k" ? "2k" : lower === "1.5k" ? "1.5k" : "1k";
+  if (providerModel === "xai/grok-imagine-image-2.0") return lower === "4k" || lower === "2k" || lower === "1080p" ? "2k" : "1k";
   if (providerModel === "openai/gpt-image-2") return lower === "4k" || lower === "high" ? "high" : lower === "720p" || lower === "low" ? "low" : "medium";
   if (providerModel.includes("gemini-")) return lower === "4k" ? "4K" : lower === "720p" ? "1K" : "2K";
   if (providerModel === "kling/kling-image-o1") return lower === "4k" ? "4k" : lower === "720p" ? "1k" : "2k";
@@ -104,7 +106,7 @@ export function buildComfyInput(params: GenerateParams): Json {
   const audio = Boolean(params.withAudio);
   switch (params.providerModel) {
     case "bfl/flux-3-image":
-      return compact({ prompt: params.prompt, aspect_ratio: ratio, resolution: imgResolution, images: refs.length ? refs.map(imageData).map(x => x.bytesBase64Encoded) : undefined });
+      return compact({ prompt: params.prompt, aspect_ratio: ratio, resolution: imgResolution, images: refs.length ? asOneOrMany(refs.map(imageData).map(x => x.bytesBase64Encoded)) : undefined });
     case "vertexai/gemini-nano-banana-2.1":
     case "vertexai/gemini-3-pro-image": {
       const parts: Json[] = refs.slice(0, 8).map(value => { const img = imageData(value); return { inlineData: { mimeType: img.mimeType, data: img.bytesBase64Encoded } }; });
@@ -115,13 +117,13 @@ export function buildComfyInput(params: GenerateParams): Json {
       return { input: { messages: [{ role: "user", content: [...refs.slice(0, 3).map(url => ({ image: url })), { text: params.prompt }] }] }, parameters: compact({ n: 1, size: dimensions(ratio, imgResolution === "2K" ? 4_000_000 : 1_050_000), seed, negative_prompt: params.negativePrompt, prompt_extend: true, watermark: false }) };
     case "byteplus/seedream-5-0-flash-260915":
     case "byteplus/seedream-5-0-pro-260628":
-      return compact({ prompt: params.prompt, size: dimensions(ratio, resolution.toLowerCase() === "4k" ? 4_100_000 : resolution.toLowerCase() === "720p" ? 1_100_000 : 2_400_000).replace("*", "x"), image: refs.length ? refs.map(imageData).map(x => `data:${x.mimeType};base64,${x.bytesBase64Encoded}`) : undefined, seed, watermark: false, response_format: "url" });
+      return compact({ prompt: params.prompt, size: dimensions(ratio, resolution.toLowerCase() === "4k" ? 4_100_000 : resolution.toLowerCase() === "720p" ? 1_100_000 : 2_400_000).replace("*", "x"), image: refs.length ? asOneOrMany(refs.map(imageData).map(x => `data:${x.mimeType};base64,${x.bytesBase64Encoded}`)) : undefined, seed, watermark: false, response_format: "url" });
     case "kling/kling-image-o1":
       return compact({ prompt: withKlingRefs(params.prompt, refs.length), aspect_ratio: ratio, resolution: imgResolution, n: 1, image_list: refs.length ? refs.slice(0, 6).map(url => ({ image: imageData(url).bytesBase64Encoded })) : undefined });
     case "openai/gpt-image-2":
       return compact({ prompt: params.prompt, size: ratio === "3:2" ? "1536x1024" : ratio === "2:3" ? "1024x1536" : "1024x1024", quality: imgResolution, n: 1, image: refs.length ? refs : undefined });
     case "xai/grok-imagine-image-2.0":
-      return { prompt: params.prompt, aspect_ratio: ratio, resolution, n: 1 };
+      return { prompt: params.prompt, aspect_ratio: ratio, resolution: imgResolution, n: 1 };
     case "byteplus/dreamina-seedance-2-5-260628": {
       const content: Json[] = [{ type: "text", text: params.prompt }];
       if (start) content.push({ type: "image_url", image_url: { url: start }, role: "first_frame" });
