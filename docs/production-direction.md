@@ -15,10 +15,10 @@ This branch adds an OpenField-native production-direction layer informed by the 
 
 ## What is intentionally not copied wholesale
 
-Comfield is built around Comfy Router, the Comfy SDK and ComfyUI workflow execution. OpenField currently uses its own BYOK fal, Replicate and custom provider adapters. Adding Comfy Router is a separate provider implementation with its own authentication, model catalog, request schemas, polling, cost estimation and error handling; it should not be emulated by merely copying Comfield's React UI.
+Comfield is built around Comfy Router, the Comfy SDK and ComfyUI workflow execution. This branch now adds an OpenField Comfy Router provider using the official `@comfyorg/sdk`, with model-specific request builders, keyframe/reference image normalization, queue-event monitoring and restart reattachment. It exposes Seedance 2.5, Kling 3 Omni, Veo 3.1, Wan 3.0, LTX 2.5 Pro and MiniMax H3 as separate catalog entries. Configure `COMFY_API_KEY` to use them. Comfy controls model availability, pricing, workspace access and queue entitlements. This adapter currently handles JSON results containing media URLs; binary SDK results are reported as unsupported rather than silently discarded. Comfy's full React UI, local ComfyUI workflow manager, asset download manager and catalog synchronization are not copied.
 
 AI Visual Director is a large skill/document workflow. This branch ports selected production practices into OpenField's existing planner and agent rather than importing its whole skill repository as runtime dependencies.
 
 ## Validation status
 
-New tests cover prompt-control compilation and production-direction checks. The full `npm run check` suite and actual provider-backed generations still need to be run in a Node environment with dependencies installed and appropriate provider credentials. No successful test run or live generation is claimed yet.
+Tests cover prompt-control compilation, production-direction checks, Comfy Router request mapping and provider selection. The full `npm run check` suite and actual provider-backed generations still need to be run in a Node environment with dependencies installed and appropriate provider credentials. No successful test run or live generation is claimed yet.
