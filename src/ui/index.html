@@ -909,7 +909,7 @@
         };
       }
 
-      function render() { drawNav(); ({ Studio: studio, Projects: workflow, Recipes: recipes, Presets: presets, "Soul ID": soul, Locations: locations, Director: director }[tab])(); }
+      function render() { drawNav(); ({ Studio: studio, Projects: workflow, Recipes: recipes, Presets: presets, "Soul ID": soul, Locations: locations, Director: director, Settings: settings }[tab])(); }
 
       (async () => {
         PRESETS = await api.get("/api/presets");
