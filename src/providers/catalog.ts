@@ -3,7 +3,7 @@
 // this is where "hella options" lives.
 
 export interface Route {
-  provider: "fal" | "replicate" | "custom";
+  provider: "fal" | "replicate" | "custom" | "comfy";
   providerModel: string;
 }
 
@@ -17,6 +17,43 @@ export interface ModelEntry {
 }
 
 export const CATALOG: ModelEntry[] = [
+  {
+    id: "seedance-2.5",
+    label: "ByteDance Seedance 2.5 (Comfy Router)",
+    kind: "both",
+    routes: [{ provider: "comfy", providerModel: "byteplus/dreamina-seedance-2-5-260628" }],
+  },
+  {
+    id: "kling-3-omni",
+    label: "Kling 3.0 Omni (Comfy Router)",
+    kind: "both",
+    routes: [{ provider: "comfy", providerModel: "kling/kling-v3-omni" }],
+  },
+  {
+    id: "veo-3.1-comfy",
+    label: "Google Veo 3.1 (Comfy Router)",
+    kind: "both",
+    routes: [{ provider: "comfy", providerModel: "veo/veo-3.1-generate-001" }],
+  },
+  {
+    id: "wan-3.0-comfy",
+    label: "Alibaba Wan 3.0 (Comfy Router)",
+    kind: "both",
+    routes: [{ provider: "comfy", providerModel: "wan/wan3.0-video" }],
+  },
+  {
+    id: "ltx-2.5-pro-comfy",
+    label: "LTX 2.5 Pro (Comfy Router)",
+    kind: "both",
+    routes: [{ provider: "comfy", providerModel: "ltx/ltx-2-5-pro" }],
+  },
+  {
+    id: "minimax-h3-comfy",
+    label: "MiniMax H3 (Comfy Router)",
+    kind: "both",
+    routes: [{ provider: "comfy", providerModel: "minimax/minimax-h3" }],
+  },
+
   {
     id: "seedance-2.0",
     label: "ByteDance Seedance 2.0",
