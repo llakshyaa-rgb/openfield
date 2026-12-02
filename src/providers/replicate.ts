@@ -30,6 +30,7 @@ export const replicate: Provider = {
     const input: Record<string, unknown> = {
       prompt: params.prompt,
       ...(params.image ? { image: params.image } : {}),
+      ...(params.endImage ? { last_frame: params.endImage } : {}),
       ...(params.references?.length ? { reference_images: params.references } : {}),
       ...(params.audio ? { audio: params.audio } : {}),
       ...(params.video ? { video: params.video } : {}),
