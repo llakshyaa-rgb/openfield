@@ -262,7 +262,7 @@
       }
 
       // Studio state (prompt-first generation bar)
-      const ST = { genre: "", style: "", cam: {}, motion: "", character: "", location: "", mode: "video", model: "seedance-2.0", aspect: "16:9", res: "1080p", dur: 8, batch: 1, audio: false, startFrame: "", endFrame: "" };
+      const ST = { genre: "", style: "", cam: {}, motion: "", character: "", location: "", mode: "video", model: "seedance-2.0", aspect: "16:9", res: "1080p", dur: 8, batch: 1, audio: false, startFrame: "", endFrame: "", refs: [] };
       let GAL = [];
       const labelOf = (group, id) => (CINEMA[group] || []).find((o) => o.id === id)?.label;
       const styleLabel = (id) => PRESETS.find((p) => p.id === id)?.label;
@@ -301,7 +301,7 @@
               <textarea id="prompt" placeholder="Describe your scene — use @ to add a character">${ST._seed || ""}</textarea><textarea id="negative-prompt" placeholder="Avoid (optional): unwanted text, flicker, warped hands…" style="min-height:42px;max-width:100%;font-size:12px"></textarea>
               <div class="mentions hidden" id="mentions"></div>
               <button class="genbtn" id="gen"><span class="tri"></span> Generate</button>
-              <div class="prompt-tools"><button class="btn" id="enhance">Enhance prompt</button><button class="btn" id="addframe">First frame</button><input id="framefile" type="file" accept="image/png,image/jpeg,image/webp" hidden /><button class="btn" id="addendframe">Last frame</button><input id="endframefile" type="file" accept="image/png,image/jpeg,image/webp" hidden /><span class="file-name" id="frame-name">${ST.startFrame ? "Start frame attached" : "No start frame"}</span><span class="hint" id="enhance-state">AI prompt refinement uses your configured LLM.</span></div>
+              <div class="prompt-tools"><button class="btn" id="enhance">Enhance prompt</button><button class="btn" id="addframe">First frame</button><input id="framefile" type="file" accept="image/png,image/jpeg,image/webp" hidden /><button class="btn" id="addendframe">Last frame</button><input id="endframefile" type="file" accept="image/png,image/jpeg,image/webp" hidden /><button class="btn" id="addrefs">Reference images</button><input id="reffiles" type="file" accept="image/png,image/jpeg,image/webp" multiple hidden /><span class="file-name" id="ref-name">No extra references</span><span class="file-name" id="frame-name">${ST.startFrame ? "Start frame attached" : "No start frame"}</span><span class="hint" id="enhance-state">AI prompt refinement uses your configured LLM.</span></div>
             </div>
             <div class="controls">
               <div class="seg" id="mode"><button data-m="image" class="${ST.mode === "image" ? "on" : ""}">Image</button><button data-m="video" class="${ST.mode === "video" ? "on" : ""}">Video</button></div>
@@ -392,6 +392,20 @@
           };
         };
         $("#addendframe").onclick = () => $("#endframefile").click();
+        $("#addrefs").onclick = () => $("#reffiles").click();
+        $("#reffiles").onchange = async (event) => {
+          const files = Array.from(event.target.files || []);
+          if (files.length > 10) { $("#ref-name").textContent = "Choose at most 10 references."; return; }
+          if (files.some((file) => file.size > 12 * 1024 * 1024)) { $("#ref-name").textContent = "Each image must be under 12 MB."; return; }
+          const read = (file) => new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(String(reader.result));
+            reader.onerror = reject;
+            reader.readAsDataURL(file);
+          });
+          try { ST.refs = await Promise.all(files.map(read)); $("#ref-name").textContent = ST.refs.length + " reference image(s) attached"; }
+          catch { $("#ref-name").textContent = "Could not read reference images."; }
+        };
         readFrame("#framefile", "startFrame", "First frame");
         readFrame("#endframefile", "endFrame", "Last frame");
         function wirePop(key) {
@@ -414,7 +428,7 @@
         const hero = $("#hero");
         hero.innerHTML = `<div class="hero-grid"></div><span class="hero-tag">rolling…</span><div class="ph"><div class="big" style="color:var(--amber)">◉ generating ${ST.batch} shot${ST.batch > 1 ? "s" : ""}</div></div>`;
         for (let i = 0; i < ST.batch; i++) {
-          const body = { subject: prompt, presets, cinema, negativePrompt: $("#negative-prompt")?.value.trim() || undefined, image: ST.startFrame || undefined, endImage: ST.mode === "video" ? ST.endFrame || undefined : undefined, character: ST.character || undefined, location: ST.location || undefined, model, aspectRatio: ST.aspect, resolution: ST.res, durationSec: ST.dur, withAudio: ST.audio };
+          const body = { subject: prompt, presets, cinema, negativePrompt: $("#negative-prompt")?.value.trim() || undefined, image: ST.startFrame || undefined, endImage: ST.mode === "video" ? ST.endFrame || undefined : undefined, refs: ST.refs.map((src, index) => ({ handle: "ref-" + (index + 1), role: "reference", src })), character: ST.character || undefined, location: ST.location || undefined, model, aspectRatio: ST.aspect, resolution: ST.res, durationSec: ST.dur, withAudio: ST.audio };
           const r = await api.post("/api/generate", body);
           const item = { prompt, model, ts: Date.now(), status: r.error ? "failed" : "queued", error: r.error, provider: r.provider, job: r.job?.id };
           GAL.unshift(item);
