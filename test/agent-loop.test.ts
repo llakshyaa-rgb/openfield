@@ -23,7 +23,9 @@ describe("agentDirect loop", () => {
     expect(storyboard.model).toBe("wan-2.2");
     expect(storyboard.shots).toHaveLength(2);
     expect(storyboard.shots[0].presets).toEqual(["orbit"]); // bad id filtered
-    expect(storyboard.shots[0].cinema).toEqual({ body: "arri-alexa" });
+    expect(storyboard.shots[0].cinema?.body).toBe("arri-alexa");
+    expect(storyboard.shots[0].cinema?.movement).toBeTruthy();
+    expect(storyboard.shots[0].cinema?.composition).toBeTruthy();
     expect(steps).toBe(2);
   });
 
