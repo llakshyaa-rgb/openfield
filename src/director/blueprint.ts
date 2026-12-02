@@ -27,7 +27,7 @@ const TRANSITIONS = ["cut on movement", "match cut on screen direction", "cut on
 
 function chooseCameraPreset(index: number): string | undefined {
   const camera = PRESETS.filter((preset) => preset.category === "camera");
-  const preferred = ["dolly-in", "tracking", "orbit", "crane-up", "static"];
+  const preferred = ["dolly-in", "tracking", "orbit", "crane-up", "locked-off"];
   const id = preferred[index % preferred.length];
   return camera.some((preset) => preset.id === id) ? id : camera[index % Math.max(1, camera.length)]?.id;
 }
