@@ -111,6 +111,9 @@ export interface CinemaSelection {
   aperture?: string;
   shot?: string;
   angle?: string;
+  shotSize?: string; depthOfField?: string; lighting?: string; composition?: string;
+  movement?: string; transition?: string; color?: string; performance?: string; action?: string;
+  [key: string]: string | undefined;
 }
 
 function opt(group: CinemaGroup, id?: string): CinemaOption | undefined {
@@ -124,5 +127,7 @@ export function cinemaFragment(sel: CinemaSelection): { phrase: string; params: 
   const chosen = order.map((g) => opt(g, sel[g])).filter(Boolean) as CinemaOption[];
   const params: Record<string, unknown> = {};
   for (const c of chosen) Object.assign(params, c.params ?? {});
-  return { phrase: chosen.map((c) => c.phrase).join(", "), params };
+  const extraLabels: Record<string, string> = { shotSize: 'Shot size', depthOfField: 'Depth of field', lighting: 'Lighting', composition: 'Composition', movement: 'Camera movement', transition: 'Transition', color: 'Color palette', performance: 'Performance', action: 'Action' };
+  const extra = Object.entries(sel).filter(([key, value]) => !(key in CINEMA_GROUPS) && !!value && !!extraLabels[key]).map(([key, value]) => extraLabels[key] + ': ' + String(value).trim());
+  return { phrase: [...chosen.map((c) => c.phrase), ...extra].filter(Boolean).join('. '), params };
 }
