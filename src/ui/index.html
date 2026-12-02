@@ -375,7 +375,7 @@
       }
 
       // Studio state (prompt-first generation bar)
-      const ST = { genre: "", style: "", cam: {}, motion: "", character: "", location: "", mode: "video", model: "seedance-2.0", aspect: "16:9", res: "1080p", dur: 8, batch: 1, audio: false, startFrame: "", endFrame: "", refs: [] };
+      const ST = { prompt: "", negativePrompt: "", genre: "", style: "", cam: {}, motion: "", character: "", location: "", mode: "video", model: "seedance-2.0", aspect: "16:9", res: "1080p", dur: 8, batch: 1, audio: false, startFrame: "", endFrame: "", refs: [] };
       let GAL = (() => { try { return JSON.parse(localStorage.getItem("openfield.generation-history") || "[]").slice(0, 50); } catch { return []; } })();
       const labelOf = (group, id) => (CINEMA[group] || []).find((o) => o.id === id)?.label;
       const styleLabel = (id) => PRESETS.find((p) => p.id === id)?.label;
@@ -411,7 +411,7 @@
               ${pill("loc", "⌖", "Location", ST.location ? (LOCATIONS.find((l) => l.id === ST.location)?.name || "—") : "Any", !!ST.location)}
             </div>
             <div class="prompt-wrap">
-              <textarea id="prompt" placeholder="Describe your scene — use @ to add a character">${ST._seed || ""}</textarea><textarea id="negative-prompt" placeholder="Avoid (optional): unwanted text, flicker, warped hands…" style="min-height:42px;max-width:100%;font-size:12px"></textarea>
+              <textarea id="prompt" placeholder="Describe your scene — use @ to add a character">${ST.prompt || ST._seed || ""}</textarea><textarea id="negative-prompt" placeholder="Avoid (optional): unwanted text, flicker, warped hands…" style="min-height:42px;max-width:100%;font-size:12px">${ST.negativePrompt || ""}</textarea>
               <div class="mentions hidden" id="mentions"></div>
               <button class="genbtn" id="gen"><span class="tri"></span> Generate</button>
               <div class="prompt-tools"><button class="btn" id="enhance">Enhance prompt</button><button class="btn" id="addframe">First frame</button><input id="framefile" type="file" accept="image/png,image/jpeg,image/webp" hidden /><button class="btn" id="addendframe">Last frame</button><input id="endframefile" type="file" accept="image/png,image/jpeg,image/webp" hidden /><button class="btn" id="addrefs">Reference images</button><input id="reffiles" type="file" accept="image/png,image/jpeg,image/webp" multiple hidden /><span class="file-name" id="ref-name">No extra references</span><span class="file-name" id="frame-name">${ST.startFrame ? "Start frame attached" : "No start frame"}</span><span class="hint" id="enhance-state">AI prompt refinement uses your configured LLM.</span></div>
@@ -468,7 +468,7 @@
 
         // @mentions
         const ta = $("#prompt");
-        ta.oninput = () => {
+        ta.oninput = () => { ST.prompt = ta.value;
           const m = ta.value.slice(0, ta.selectionStart).match(/@(\w*)$/);
           const men = $("#mentions");
           if (!m) return void men.classList.add("hidden");
@@ -486,6 +486,7 @@
           }));
         };
 
+        $("#negative-prompt").oninput = (e) => { ST.negativePrompt = e.target.value; };
         $("#gen").onclick = () => runGenerate(ta.value, chars);
         $("#enhance").onclick = async () => {
           const btn = $("#enhance"), state = $("#enhance-state"), original = ta.value;
@@ -538,7 +539,16 @@
       }
 
       async function runGenerate(prompt, chars) {
+        ST.prompt = prompt;
         if (!prompt.trim()) { $("#hero").querySelector(".ph .big").textContent = "Describe a scene first"; return; }
+        const selectedModel = MODELS.find((m) => m.id === ST.model);
+        if (!selectedModel || !selectedModel.routes.some((r) => CONFIGURED.includes(r.provider))) {
+          const message = `No configured provider for ${ST.model}. Add a supported provider key, then retry.`;
+          GAL.unshift({ prompt, model: ST.model, mode: ST.mode, ts: Date.now(), status: "failed", error: message });
+          $("#hero").querySelector(".ph .big").textContent = message;
+          renderGallery();
+          return;
+        }
         const cinema = { ...ST.cam };
         if (ST.genre) cinema.genre = ST.genre;
         const presets = [...new Set([ST.style, ST.motion].filter(Boolean))];
@@ -733,14 +743,15 @@
             <div><label>Runtime (s)</label><input id="prt" type="number" value="55" /></div>
           </div>
           <div class="actions"><button class="btn go" id="pnew">Create project</button></div>
-          <div class="out"><label>Projects</label><div class="grid2" id="plist">${ps.length ? ps.map((p) => `<div class="card" data-p="${p.id}" style="cursor:pointer"><b>${p.name}</b> <span class="pill">${p.aspectRatio} · ${p.targetRuntimeS}s</span><p>${p.id}</p></div>`).join("") : '<span class="muted">none yet</span>'}</div></div>
+          <div class="out"><label>Projects</label><div class="grid2" id="plist">${ps.length ? ps.map((p) => `<div class="card" data-p="${p.id}" style="cursor:pointer"><div class="top"><b>${p.name}</b><button class="chip" data-rm-project="${p.id}" type="button">Delete</button></div><span class="pill">${p.aspectRatio} · ${p.targetRuntimeS}s</span><p>${p.id}</p></div>`).join("") : '<span class="muted">none yet</span>'}</div></div>
         </div>`);
         $("#pnew").onclick = async () => {
           if (!$("#pname").value.trim()) return;
           const p = await wfApi.newProject({ name: $("#pname").value.trim(), aspect: $("#pasp").value, runtime: Number($("#prt").value) });
           WF.project = p.id; WF.sub = "elements"; workflow();
         };
-        $("#plist").querySelectorAll("[data-p]").forEach((c) => (c.onclick = () => { WF.project = c.dataset.p; WF.sub = "elements"; workflow(); }));
+        $("#plist").querySelectorAll("[data-p]").forEach((c) => (c.onclick = (e) => { if (e.target.closest("[data-rm-project]")) return; WF.project = c.dataset.p; WF.sub = "elements"; workflow(); }));
+        $("#plist").querySelectorAll("[data-rm-project]").forEach((b) => (b.onclick = async (e) => { e.stopPropagation(); if (!confirm("Delete this project and its project record?")) return; await api.del("/api/projects?project=" + encodeURIComponent(b.dataset.rmProject)); workflowProjects(); }));
       }
 
       async function wfElements() {
