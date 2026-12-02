@@ -48,7 +48,7 @@ describe("Comfy Router request mapping", () => {
       resolution: "720p",
     });
     expect(input.input.media).toHaveLength(3);
-    expect(input.input.media[0].url).toMatch(/^data:image\\/png;base64,/);
+    expect(input.input.media[0].url).toMatch(/^data:image\/png;base64,/);
     expect(input.parameters.ratio).toBe("adaptive");
   });
 
