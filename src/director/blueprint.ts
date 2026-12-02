@@ -16,7 +16,6 @@ const ANGLES = ["eye-level", "three-quarter profile", "low angle", "over-shoulde
 const LENSES = ["24mm wide", "35mm environmental", "50mm natural perspective", "85mm portrait", "35mm wide"];
 const DEPTH = ["deep focus for geography", "moderate depth of field", "shallow depth of field on the subject", "shallow depth of field", "deep focus for the final composition"];
 const COMPOSITIONS = ["establish screen direction with leading lines", "place the subject on the left third with look room", "use foreground depth and a clean silhouette", "isolate the emotional beat with negative space", "resolve on a balanced, readable composition"];
-const MOVES = ["slow motivated dolly-in", "lateral tracking move", "controlled 90-degree orbit", "restrained crane rise", "locked-off resolving frame"];
 const LIGHTING = [
   "establish a motivated key light and preserve its direction",
   "continue the established key direction with restrained fill",
