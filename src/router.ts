@@ -35,6 +35,7 @@ export interface GenerateOptions extends ComposeInput {
   model: string;
   image?: string;
   endImage?: string;
+  negativePrompt?: string;
   audio?: string;
   video?: string;
   withAudio?: boolean;
@@ -102,6 +103,7 @@ export async function generate(opts: GenerateOptions): Promise<Dispatched> {
     providerModel: route.providerModel,
     image: opts.image ?? references?.[0],
     endImage: opts.endImage,
+    negativePrompt: opts.negativePrompt,
     references,
     audio: opts.audio,
     video: opts.video,
