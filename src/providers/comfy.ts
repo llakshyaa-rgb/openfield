@@ -115,17 +115,30 @@ export function buildComfyInput(params: GenerateParams): Json {
     default: throw new Error(`Unsupported Comfy Router model schema: ${params.providerModel}`);
   }
 }
-function collectUrls(value: unknown, kind: "image" | "video", urls: string[] = [], seen = new Set<object>()): string[] {
+function collectUrls(value: unknown, urls: string[] = [], seen = new Set<object>()): string[] {
+  if (typeof value === "string") {
+    if (/^https?:\/\//i.test(value) || value.startsWith("data:image/") || value.startsWith("data:video/")) urls.push(value);
+    return urls;
+  }
   if (!value || typeof value !== "object" || seen.has(value as object)) return urls;
   seen.add(value as object);
-  if (Array.isArray(value)) { for (const item of value) collectUrls(item, kind, urls, seen); return urls; }
+  if (Array.isArray(value)) { for (const item of value) collectUrls(item, urls, seen); return urls; }
   const obj = value as Json;
-  for (const key of ["url", "video_url", "image_url", "output_url", "sample"]) {
+  const mime = obj.mimeType ?? obj.mime_type ?? obj.contentType ?? obj.content_type;
+  for (const key of ["url", "video_url", "image_url", "output_url", "sample", "download_url", "uri"]) {
     const candidate = obj[key];
     if (typeof candidate === "string" && (/^https?:\/\//i.test(candidate) || candidate.startsWith("data:"))) urls.push(candidate);
   }
-  for (const [key, child] of Object.entries(obj)) if (!["input", "prompt", "negative_prompt"].includes(key)) collectUrls(child, kind, urls, seen);
+  for (const key of ["b64_json", "bytesBase64Encoded", "base64", "b64"]) {
+    const encoded = obj[key];
+    if (typeof encoded === "string" && encoded.length > 100 && typeof mime === "string" && /^(image|video)\//.test(mime)) urls.push("data:" + mime + ";base64," + encoded);
+  }
+  if (typeof obj.data === "string" && obj.data.length > 100 && typeof mime === "string" && /^(image|video)\//.test(mime)) urls.push("data:" + mime + ";base64," + obj.data);
+  for (const [key, child] of Object.entries(obj)) if (!["input", "prompt", "negative_prompt", "thought"].includes(key)) collectUrls(child, urls, seen);
   return [...new Set(urls)];
+}
+function modelKind(providerModel: string): "image" | "video" {
+  return /flux-3-image|gemini-nano-banana|gemini-3-pro-image|qwen-image|seedream-5|kling-image-o1|gpt-image|grok-imagine-image/.test(providerModel) ? "image" : "video";
 }
 function configure(): void {
   const key = process.env.COMFY_API_KEY?.trim();
@@ -153,7 +166,7 @@ async function monitor(id: string, model: string, handle: RequestHandle, kind: "
     const result: RunResult = await handle.get({ timeoutMs: null });
     let output: string[] = [];
     if (result.kind === "binary") output = [dataUrl(result.data, result.contentType)];
-    else output = collectUrls(result.data, kind);
+    else output = collectUrls(result.data);
     if (!output.length) throw new Error("Comfy Router completed but returned no downloadable media.");
     active.set(id, { id, status: "succeeded", output, raw: result.kind === "json" ? result.data : undefined });
   } catch (error) {
@@ -184,7 +197,7 @@ export const comfyRouter: Provider = {
       } catch (error) {
         if (!(error instanceof routerErrors.NotEnabled)) throw error;
         const result = await comfy.models.run(params.providerModel, body, { maxBytes: 512 * 1024 * 1024 });
-        const output = result.kind === "binary" ? [dataUrl(result.data, result.contentType)] : collectUrls(result.data, params.model.toLowerCase().includes("image") || /image/.test(params.providerModel) ? "image" : "video");
+        const output = result.kind === "binary" ? [dataUrl(result.data, result.contentType)] : collectUrls(result.data);
         if (!output.length) throw new Error("Comfy Router returned no downloadable media.");
         const id = `sync::${Date.now()}::${Math.random().toString(36).slice(2)}`;
         const completed: Job = { id, status: "succeeded", output, raw: result.kind === "json" ? result.data : undefined };
