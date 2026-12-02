@@ -17,6 +17,16 @@ export interface ModelEntry {
 }
 
 export const CATALOG: ModelEntry[] = [
+  { id: "flux-3-image-comfy", label: "FLUX 3 Image (Comfy Router)", kind: "image", routes: [{ provider: "comfy", providerModel: "bfl/flux-3-image" }] },
+  { id: "nano-banana-2.1-comfy", label: "Nano Banana 2.1 (Comfy Router)", kind: "image", routes: [{ provider: "comfy", providerModel: "vertexai/gemini-nano-banana-2.1" }] },
+  { id: "nano-banana-pro-comfy", label: "Nano Banana Pro (Comfy Router)", kind: "image", routes: [{ provider: "comfy", providerModel: "vertexai/gemini-3-pro-image" }] },
+  { id: "qwen-image-3-comfy", label: "Qwen Image 3.0 (Comfy Router)", kind: "image", routes: [{ provider: "comfy", providerModel: "qwen/qwen-image-3.0" }] },
+  { id: "seedream-5-flash-comfy", label: "Seedream 5.0 Flash (Comfy Router)", kind: "image", routes: [{ provider: "comfy", providerModel: "byteplus/seedream-5-0-flash-260915" }] },
+  { id: "seedream-5-pro-comfy", label: "Seedream 5.0 Pro (Comfy Router)", kind: "image", routes: [{ provider: "comfy", providerModel: "byteplus/seedream-5-0-pro-260628" }] },
+  { id: "kling-image-o1-comfy", label: "Kling Image O1 (Comfy Router)", kind: "image", routes: [{ provider: "comfy", providerModel: "kling/kling-image-o1" }] },
+  { id: "gpt-image-2-comfy", label: "GPT Image 2 (Comfy Router)", kind: "image", routes: [{ provider: "comfy", providerModel: "openai/gpt-image-2" }] },
+  { id: "grok-imagine-image-comfy", label: "Grok Imagine Image 2.0 (Comfy Router)", kind: "image", routes: [{ provider: "comfy", providerModel: "xai/grok-imagine-image-2.0" }] },
+
   {
     id: "seedance-2.5",
     label: "ByteDance Seedance 2.5 (Comfy Router)",
