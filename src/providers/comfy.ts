@@ -1,30 +1,33 @@
-// Comfy Router adapter, based on Comfield's MIT-licensed Comfy Router integration.
-// BYOK: COMFY_API_KEY. The SDK owns queue polling, retries and result collection.
-
-import { comfy } from "@comfyorg/sdk";
+// Comfy Router provider adapter. Request schemas follow Comfield's MIT-licensed
+// model builders; queue, sync fallback and result handling use the official SDK.
+import { comfy, routerErrors, type RequestHandle, type RunResult } from "@comfyorg/sdk";
 import type { GenerateParams, Job, JobStatus, Provider } from "./types.js";
 
 type Json = Record<string, any>;
+const active = new Map<string, Job>();
+const handles = new Map<string, RequestHandle>();
+const monitors = new Map<string, Promise<void>>();
 
-function statusOf(status: string): JobStatus {
-  if (status === "COMPLETED") return "succeeded";
-  if (status === "IN_PROGRESS") return "running";
-  return "queued";
+function compact<T extends Json>(value: T): T {
+  for (const key of Object.keys(value)) if (value[key] === undefined) delete value[key];
+  return value;
 }
-
-
+function imageData(value: string): { bytesBase64Encoded: string; mimeType: string } {
+  const match = /^data:(image\/[\w.+-]+);base64,(.+)$/s.exec(value);
+  if (!match) throw new Error("Comfy Router image inputs must be valid image data URLs.");
+  return { bytesBase64Encoded: match[2], mimeType: match[1] };
+}
 async function normalizeImage(value: string): Promise<string> {
   if (value.startsWith("data:image/")) return value;
-  if (!/^https?:\/\//i.test(value)) throw new Error("Comfy Router image inputs must be image data URLs or public HTTP(S) URLs.");
+  if (!/^https?:\/\//i.test(value)) throw new Error("Comfy Router image inputs must be data URLs or public HTTP(S) URLs.");
   const response = await fetch(value, { signal: AbortSignal.timeout(20_000) });
-  if (!response.ok) throw new Error("Could not download a reference image for Comfy Router (" + response.status + ").");
-  const mime = response.headers.get("content-type")?.split(";")[0] ?? "application/octet-stream";
-  if (!mime.startsWith("image/")) throw new Error("Comfy Router reference URL did not return an image.");
+  if (!response.ok) throw new Error(`Could not download reference image (HTTP ${response.status}).`);
+  const mime = response.headers.get("content-type")?.split(";")[0] ?? "";
+  if (!mime.startsWith("image/")) throw new Error("Reference URL did not return an image.");
   const bytes = new Uint8Array(await response.arrayBuffer());
-  if (bytes.byteLength > 12 * 1024 * 1024) throw new Error("Comfy Router reference images must be no larger than 12 MB.");
-  return "data:" + mime + ";base64," + Buffer.from(bytes).toString("base64");
+  if (bytes.byteLength > 12 * 1024 * 1024) throw new Error("Reference images must be no larger than 12 MB.");
+  return `data:${mime};base64,${Buffer.from(bytes).toString("base64")}`;
 }
-
 async function normalizeImages(params: GenerateParams): Promise<GenerateParams> {
   const [image, endImage, ...references] = await Promise.all([
     params.image ? normalizeImage(params.image) : Promise.resolve(undefined),
@@ -33,21 +36,17 @@ async function normalizeImages(params: GenerateParams): Promise<GenerateParams> 
   ]);
   return { ...params, image, endImage, references };
 }
-
-function imageData(value: string): { bytesBase64Encoded: string; mimeType: string } {
-  const match = /^data:(image\/[\w.+-]+);base64,(.+)$/s.exec(value);
-  if (!match) throw new Error("Comfy Router frame inputs must be image data URLs or public image URLs.");
-  return { bytesBase64Encoded: match[2], mimeType: match[1] };
+function imageRefs(params: GenerateParams): string[] {
+  return [...(params.image ? [params.image] : []), ...(params.references ?? [])];
+}
+function withKlingRefs(prompt: string, count: number): string {
+  if (!count || /<<<image_\d+>>>/.test(prompt)) return prompt;
+  return `${prompt} (References: ${Array.from({ length: count }, (_, i) => `<<<image_${i + 1}>>>`).join(", ")})`;
 }
 
-function compact(value: Json): Json {
-  for (const key of Object.keys(value)) if (value[key] === undefined) delete value[key];
-  return value;
-}
-
-/** Native Comfy Router request schemas, kept model-specific as Router forwards them unchanged. */
+/** Exact native request envelopes for Comfy Router models. */
 export function buildComfyInput(params: GenerateParams): Json {
-  const refs = params.references ?? [];
+  const refs = imageRefs(params);
   const start = params.image;
   const end = params.endImage;
   const seed = typeof params.extra?.seed === "number" ? params.extra.seed : undefined;
@@ -55,62 +54,51 @@ export function buildComfyInput(params: GenerateParams): Json {
   const ratio = params.aspectRatio ?? "16:9";
   const resolution = params.resolution ?? "720p";
   const audio = Boolean(params.withAudio);
-
   switch (params.providerModel) {
     case "bfl/flux-3-image":
-      return compact({ prompt: params.prompt, aspect_ratio: ratio, resolution, images: refs.length ? refs.map((url) => imageData(url).bytesBase64Encoded) : undefined });
+      return compact({ prompt: params.prompt, aspect_ratio: ratio, resolution: resolution.toLowerCase(), images: refs.length ? refs.map(imageData).map(x => x.bytesBase64Encoded) : undefined });
     case "vertexai/gemini-nano-banana-2.1":
     case "vertexai/gemini-3-pro-image": {
-      const parts: Json[] = refs.slice(0, 8).map((url) => { const img = imageData(url); return { inlineData: { mimeType: img.mimeType, data: img.bytesBase64Encoded } }; });
+      const parts: Json[] = refs.slice(0, 8).map(value => { const img = imageData(value); return { inlineData: { mimeType: img.mimeType, data: img.bytesBase64Encoded } }; });
       parts.push({ text: params.prompt });
-      return { contents: [{ role: "user", parts }], generationConfig: { responseModalities: ["TEXT", "IMAGE"], imageConfig: { aspectRatio: ratio, imageSize: resolution }, seed }, uploadImagesToStorage: true };
+      return { contents: [{ role: "user", parts }], generationConfig: compact({ responseModalities: ["TEXT", "IMAGE"], imageConfig: { aspectRatio: ratio, imageSize: resolution }, seed }), uploadImagesToStorage: true };
     }
-    case "qwen/qwen-image-3.0": {
-      const parts: Json[] = refs.slice(0, 3).map((url) => ({ image: url }));
-      parts.push({ text: params.prompt });
-      return { input: { messages: [{ role: "user", content: parts }] }, parameters: compact({ n: 1, size: ratio, seed, negative_prompt: params.negativePrompt, prompt_extend: true, watermark: false }) };
-    }
+    case "qwen/qwen-image-3.0":
+      return { input: { messages: [{ role: "user", content: [...refs.slice(0, 3).map(url => ({ image: url })), { text: params.prompt }] }] }, parameters: compact({ n: 1, size: ratio, seed, negative_prompt: params.negativePrompt, prompt_extend: true, watermark: false }) };
     case "byteplus/seedream-5-0-flash-260915":
     case "byteplus/seedream-5-0-pro-260628":
-      return compact({ prompt: params.prompt, size: resolution, image: refs.length ? refs.map((url) => imageData(url).bytesBase64Encoded) : undefined, seed, watermark: false, response_format: "url" });
+      return compact({ prompt: params.prompt, size: resolution, image: refs.length ? refs.map(imageData).map(x => `data:${x.mimeType};base64,${x.bytesBase64Encoded}`) : undefined, seed, watermark: false, response_format: "url" });
     case "kling/kling-image-o1":
-      return compact({ prompt: params.prompt, aspect_ratio: ratio, resolution, n: 1, image_list: refs.length ? refs.slice(0, 6).map((url) => ({ image: imageData(url).bytesBase64Encoded })) : undefined });
+      return compact({ prompt: withKlingRefs(params.prompt, refs.length), aspect_ratio: ratio, resolution, n: 1, image_list: refs.length ? refs.slice(0, 6).map(url => ({ image: imageData(url).bytesBase64Encoded })) : undefined });
     case "openai/gpt-image-2":
       return compact({ prompt: params.prompt, size: ratio === "3:2" ? "1536x1024" : ratio === "2:3" ? "1024x1536" : "1024x1024", quality: resolution, n: 1, image: refs.length ? refs : undefined });
     case "xai/grok-imagine-image-2.0":
-      return compact({ prompt: params.prompt, aspect_ratio: ratio, resolution, n: 1 });
+      return { prompt: params.prompt, aspect_ratio: ratio, resolution, n: 1 };
     case "byteplus/dreamina-seedance-2-5-260628": {
       const content: Json[] = [{ type: "text", text: params.prompt }];
       if (start) content.push({ type: "image_url", image_url: { url: start }, role: "first_frame" });
       if (end) content.push({ type: "image_url", image_url: { url: end }, role: "last_frame" });
-      if (!start && !end) for (const url of refs.slice(0, 4)) content.push({ type: "image_url", image_url: { url }, role: "reference_image" });
+      if (!start && !end) for (const url of (params.references ?? []).slice(0, 4)) content.push({ type: "image_url", image_url: { url }, role: "reference_image" });
       return compact({ content, duration, resolution, ratio: start ? "adaptive" : ratio, generate_audio: audio, seed, watermark: false });
     }
     case "kling/kling-v3-omni": {
       const image_list: Json[] = [];
       if (start) image_list.push({ image_url: imageData(start).bytesBase64Encoded, type: "first_frame" });
       if (end && start) image_list.push({ image_url: imageData(end).bytesBase64Encoded, type: "end_frame" });
-      if (!start && refs.length) for (const url of refs.slice(0, 4)) image_list.push({ image_url: imageData(url).bytesBase64Encoded });
-      return compact({ prompt: params.prompt, duration: String(duration), mode: resolution === "720p" ? "std" : "pro", aspect_ratio: start ? undefined : ratio, sound: audio ? "on" : "off", image_list: image_list.length ? image_list : undefined });
+      if (!start && params.references?.length) for (const url of params.references.slice(0, 4)) image_list.push({ image_url: imageData(url).bytesBase64Encoded });
+      return compact({ prompt: !start && params.references?.length ? withKlingRefs(params.prompt, params.references.length) : params.prompt, duration: String(duration), mode: resolution === "720p" ? "std" : "pro", aspect_ratio: start ? undefined : ratio, sound: audio ? "on" : "off", image_list: image_list.length ? image_list : undefined });
     }
     case "veo/veo-3.1-generate-001": {
-      const instance = compact({
-        prompt: params.prompt,
-        image: start ? imageData(start) : undefined,
-        lastFrame: start && end ? imageData(end) : undefined,
-        referenceImages: !start && refs.length ? refs.slice(0, 3).map((url) => ({ image: imageData(url), referenceType: "asset" })) : undefined,
-      });
+      const img = (url: string) => imageData(url);
+      const instance = compact({ prompt: params.prompt, image: start ? img(start) : undefined, lastFrame: start && end ? img(end) : undefined, referenceImages: !start && params.references?.length ? params.references.slice(0, 3).map(url => ({ image: img(url), referenceType: "asset" })) : undefined });
       return { instances: [instance], parameters: compact({ aspectRatio: ratio, durationSeconds: duration, generateAudio: audio, resolution, sampleCount: 1, seed, negativePrompt: params.negativePrompt, personGeneration: "allow_adult" }) };
     }
     case "wan/wan3.0-video": {
       const media: Json[] = [];
       if (start) media.push({ type: "first_frame", url: start });
       if (end) media.push({ type: "last_frame", url: end });
-      for (const url of refs.slice(0, 4)) media.push({ type: "reference_image", url });
-      return {
-        input: compact({ prompt: params.prompt, negative_prompt: params.negativePrompt, media: media.length ? media : undefined }),
-        parameters: compact({ resolution: resolution.toUpperCase(), ratio: start || end ? "adaptive" : ratio, duration, audio, seed, prompt_extend: true, watermark: false }),
-      };
+      for (const url of (params.references ?? []).slice(0, 4)) media.push({ type: "reference_image", url });
+      return { input: compact({ prompt: params.prompt, negative_prompt: params.negativePrompt, media: media.length ? media : undefined }), parameters: compact({ resolution: resolution.toUpperCase(), ratio: start || end ? "adaptive" : ratio, duration, audio, seed, prompt_extend: true, watermark: false }) };
     }
     case "ltx/ltx-2-5-pro": {
       const width = ratio === "9:16" ? 720 : 1280;
@@ -121,113 +109,109 @@ export function buildComfyInput(params: GenerateParams): Json {
       const content: Json[] = [{ type: "text", text: params.prompt }];
       if (start) content.push({ type: "image_url", image_url: { url: start }, role: "first_frame" });
       if (end) content.push({ type: "image_url", image_url: { url: end }, role: "last_frame" });
-      if (!start && !end) for (const url of refs.slice(0, 4)) content.push({ type: "image_url", image_url: { url }, role: "reference_image" });
+      if (!start && !end) for (const url of (params.references ?? []).slice(0, 4)) content.push({ type: "image_url", image_url: { url }, role: "reference_image" });
       return compact({ content, duration, resolution: resolution.toUpperCase(), ratio: start || end ? undefined : ratio, seed });
     }
-    default:
-      throw new Error(`Unsupported Comfy Router model schema: ${params.providerModel}`);
+    default: throw new Error(`Unsupported Comfy Router model schema: ${params.providerModel}`);
   }
 }
-
-function collectUrls(value: unknown, urls: string[] = [], seen = new Set<object>()): string[] {
+function collectUrls(value: unknown, kind: "image" | "video", urls: string[] = [], seen = new Set<object>()): string[] {
   if (!value || typeof value !== "object" || seen.has(value as object)) return urls;
   seen.add(value as object);
-  if (Array.isArray(value)) {
-    for (const item of value) collectUrls(item, urls, seen);
-    return urls;
-  }
+  if (Array.isArray(value)) { for (const item of value) collectUrls(item, kind, urls, seen); return urls; }
   const obj = value as Json;
-  for (const key of ["url", "video_url", "image_url", "output_url"]) {
+  for (const key of ["url", "video_url", "image_url", "output_url", "sample"]) {
     const candidate = obj[key];
-    if (typeof candidate === "string" && /^https?:\/\//i.test(candidate)) urls.push(candidate);
+    if (typeof candidate === "string" && (/^https?:\/\//i.test(candidate) || candidate.startsWith("data:"))) urls.push(candidate);
   }
-  for (const [key, child] of Object.entries(obj)) {
-    if (["input", "prompt", "negative_prompt"].includes(key)) continue;
-    collectUrls(child, urls, seen);
-  }
+  for (const [key, child] of Object.entries(obj)) if (!["input", "prompt", "negative_prompt"].includes(key)) collectUrls(child, kind, urls, seen);
   return [...new Set(urls)];
 }
-
 function configure(): void {
   const key = process.env.COMFY_API_KEY?.trim();
   if (!key) throw new Error("Comfy Router: missing COMFY_API_KEY.");
   comfy.config({ credentials: key });
 }
-
-type RouterHandle = ReturnType<typeof comfy.models.handle>;
-const jobs = new Map<string, Job>();
-const monitors = new Map<string, Promise<void>>();
-
-async function monitor(jobId: string, handle: RouterHandle): Promise<void> {
+function statusOf(status: string): JobStatus {
+  if (status === "COMPLETED" || status === "succeeded") return "succeeded";
+  if (status === "IN_PROGRESS" || status === "running") return "running";
+  if (status === "FAILED" || status === "CANCELLED" || status === "failed" || status === "canceled") return "failed";
+  return "queued";
+}
+function dataUrl(bytes: Uint8Array, mime: string): string {
+  return `data:${mime || "application/octet-stream"};base64,${Buffer.from(bytes).toString("base64")}`;
+}
+async function monitor(id: string, model: string, handle: RequestHandle, kind: "image" | "video"): Promise<void> {
   try {
     for await (const update of handle.events({ timeoutMs: null })) {
-      const current = jobs.get(jobId);
+      const current = active.get(id);
       if (!current || current.status === "failed" || current.status === "succeeded") return;
-      if (update.completed) {
-        jobs.set(jobId, { ...current, status: "running", raw: update });
-        break;
-      }
-      jobs.set(jobId, { ...current, status: statusOf(update.status), raw: update });
+      active.set(id, { ...current, status: statusOf(update.status), raw: update });
+      if (update.completed) break;
+      if (statusOf(update.status) === "failed") throw new Error("Comfy Router generation failed.");
     }
-    const result = await handle.get({ timeoutMs: null });
-    if (result.kind !== "json") {
-      jobs.set(jobId, { id: jobId, status: "failed", error: "Comfy Router returned binary output; this adapter currently supports URL-based media results only.", raw: result });
-      return;
-    }
-    const output = collectUrls(result.data);
-    if (!output.length) {
-      jobs.set(jobId, { id: jobId, status: "failed", error: "Comfy Router completed but returned no downloadable media URL.", raw: result.data });
-      return;
-    }
-    jobs.set(jobId, { id: jobId, status: "succeeded", output, raw: result.data });
+    const result: RunResult = await handle.get({ timeoutMs: null });
+    let output: string[] = [];
+    if (result.kind === "binary") output = [dataUrl(result.data, result.contentType)];
+    else output = collectUrls(result.data, kind);
+    if (!output.length) throw new Error("Comfy Router completed but returned no downloadable media.");
+    active.set(id, { id, status: "succeeded", output, raw: result.kind === "json" ? result.data : undefined });
   } catch (error) {
-    jobs.set(jobId, { id: jobId, status: "failed", error: error instanceof Error ? error.message : String(error), raw: error });
+    active.set(id, { id, status: "failed", error: error instanceof Error ? error.message : String(error), raw: error });
   } finally {
-    monitors.delete(jobId);
+    monitors.delete(id);
+    handles.delete(id);
   }
 }
-
-function attach(jobId: string, model: string, requestId: string): void {
-  if (monitors.has(jobId)) return;
+function attach(id: string, model: string, requestId: string, kind: "image" | "video"): void {
+  if (monitors.has(id)) return;
   configure();
   const handle = comfy.models.handle(model, requestId);
-  const task = Promise.resolve().then(() => monitor(jobId, handle));
-  monitors.set(jobId, task);
+  handles.set(id, handle);
+  const task = monitor(id, model, handle, kind);
+  monitors.set(id, task);
 }
-
 export const comfyRouter: Provider = {
-  id: "comfy",
-  keyEnv: "COMFY_API_KEY",
-  configured: () => Boolean(process.env.COMFY_API_KEY?.trim()),
-
+  id: "comfy", keyEnv: "COMFY_API_KEY", configured: () => Boolean(process.env.COMFY_API_KEY?.trim()),
   async create(params: GenerateParams): Promise<Job> {
     try {
       configure();
       const normalized = await normalizeImages(params);
-      const handle = await comfy.models.submit(params.providerModel, buildComfyInput(normalized));
-      const id = params.providerModel + "::" + handle.requestId;
+      const body = buildComfyInput(normalized);
+      let handle: RequestHandle;
+      try {
+        handle = await comfy.models.submit(params.providerModel, body);
+      } catch (error) {
+        if (!(error instanceof routerErrors.NotEnabled)) throw error;
+        const result = await comfy.models.run(params.providerModel, body, { maxBytes: 512 * 1024 * 1024 });
+        const output = result.kind === "binary" ? [dataUrl(result.data, result.contentType)] : collectUrls(result.data, params.model.toLowerCase().includes("image") || /image/.test(params.providerModel) ? "image" : "video");
+        if (!output.length) throw new Error("Comfy Router returned no downloadable media.");
+        return { id: `sync::${Date.now()}`, status: "succeeded", output, raw: result.kind === "json" ? result.data : undefined };
+      }
+      const id = `${params.providerModel}::${handle.requestId}`;
+      handles.set(id, handle);
+      const kind = /image/.test(params.providerModel) ? "image" : "video";
       const initial: Job = { id, status: "queued", raw: { requestId: handle.requestId, model: params.providerModel } };
-      jobs.set(id, initial);
-      const task = Promise.resolve().then(() => monitor(id, handle));
+      active.set(id, initial);
+      const task = monitor(id, params.providerModel, handle, kind);
       monitors.set(id, task);
       return initial;
     } catch (error) {
       return { id: "", status: "failed", error: error instanceof Error ? error.message : String(error), raw: error };
     }
   },
-
-  async get(jobId: string): Promise<Job> {
-    const current = jobs.get(jobId);
+  async get(id: string): Promise<Job> {
+    const current = active.get(id);
     if (current) return current;
-    const separator = jobId.lastIndexOf("::");
-    if (separator <= 0) return { id: jobId, status: "failed", error: "Invalid Comfy Router job id." };
-    const model = jobId.slice(0, separator);
-    const requestId = jobId.slice(separator + 2);
+    const separator = id.lastIndexOf("::");
+    if (separator <= 0) return { id, status: "failed", error: "Invalid Comfy Router job id." };
+    const model = id.slice(0, separator);
+    const requestId = id.slice(separator + 2);
     try {
-      attach(jobId, model, requestId);
-      return { id: jobId, status: "queued", raw: { requestId, model, resumed: true } };
+      attach(id, model, requestId, /image/.test(model) ? "image" : "video");
+      return { id, status: "queued", raw: { requestId, model, resumed: true } };
     } catch (error) {
-      return { id: jobId, status: "failed", error: error instanceof Error ? error.message : String(error), raw: error };
+      return { id, status: "failed", error: error instanceof Error ? error.message : String(error), raw: error };
     }
   },
 };
