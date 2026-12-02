@@ -23,6 +23,7 @@ export const fal: Provider = {
     const key = requireKey(fal);
     const body: Record<string, unknown> = {
       prompt: params.prompt,
+      ...(params.negativePrompt ? { negative_prompt: params.negativePrompt } : {}),
       ...(params.image ? { image_url: params.image } : {}),
       ...(params.endImage ? { end_image_url: params.endImage } : {}),
       ...(params.references?.length ? { reference_image_urls: params.references } : {}),
