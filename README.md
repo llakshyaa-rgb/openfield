@@ -19,7 +19,7 @@ npm install && npm run build
 cp .env.example .env    # add ONE key to start (FAL_KEY is highest leverage)
 ```
 
-Node ≥ 20.
+Node ≥ 22 (required by the Comfy TypeScript SDK).
 
 ### The Director's brain — two ways, both free
 
