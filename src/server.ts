@@ -284,7 +284,7 @@ export function startServer(port = 4317): Promise<{ url: string; close: () => vo
       }
       await serveStatic(res, url.pathname);
     });
-    server.listen(port, () => resolve({ url: `http://localhost:${port}`, close: () => server.close() }));
+    server.listen(port, "127.0.0.1", () => resolve({ url: `http://localhost:${port}`, close: () => server.close() }));
     });
   });
 }
