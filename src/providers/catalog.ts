@@ -17,6 +17,12 @@ export interface ModelEntry {
 }
 
 export const CATALOG: ModelEntry[] = [
+  {
+    id: "agnes-video-flash",
+    label: "Agnes Video 2.5 Flash (720p)",
+    kind: "t2v",
+    routes: [{ provider: "agnes", providerModel: "agnes-video-2.5-flash" }],
+  },
   { id: "flux-3-image-comfy", label: "FLUX 3 Image (Comfy Router)", kind: "image", routes: [{ provider: "comfy", providerModel: "bfl/flux-3-image" }] },
   { id: "nano-banana-2.1-comfy", label: "Nano Banana 2.1 (Comfy Router)", kind: "image", routes: [{ provider: "comfy", providerModel: "vertexai/gemini-nano-banana-2.1" }] },
   { id: "nano-banana-pro-comfy", label: "Nano Banana Pro (Comfy Router)", kind: "image", routes: [{ provider: "comfy", providerModel: "vertexai/gemini-3-pro-image" }] },
