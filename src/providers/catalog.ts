@@ -57,6 +57,10 @@ export const CATALOG: ModelEntry[] = [
     kind: "t2v",
     routes: [{ provider: "comfy", providerModel: "ltx/ltx-2-5-pro" }],
   },
+  { id: "veo-3.1-fast-comfy", label: "Google Veo 3.1 Fast (Comfy Router)", kind: "both", routes: [{ provider: "comfy", providerModel: "veo/veo-3.1-fast-generate-001" }] },
+  { id: "ltx-2.5-fast-comfy", label: "LTX 2.5 Fast (Comfy Router)", kind: "t2v", routes: [{ provider: "comfy", providerModel: "ltx/ltx-2-5-fast" }] },
+  { id: "flux-3-video-comfy", label: "FLUX 3 Video (Comfy Router)", kind: "both", routes: [{ provider: "comfy", providerModel: "bfl/flux-3-video" }] },
+  { id: "grok-imagine-video-comfy", label: "Grok Imagine Video 1.5 (Comfy Router)", kind: "both", routes: [{ provider: "comfy", providerModel: "xai/grok-imagine-video-1.5" }] },
   {
     id: "minimax-h3-comfy",
     label: "MiniMax H3 (Comfy Router)",
