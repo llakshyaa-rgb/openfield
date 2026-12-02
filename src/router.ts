@@ -34,6 +34,7 @@ export function pickRoute(modelId: string): Route | null {
 export interface GenerateOptions extends ComposeInput {
   model: string;
   image?: string;
+  endImage?: string;
   audio?: string;
   video?: string;
   withAudio?: boolean;
@@ -100,6 +101,7 @@ export async function generate(opts: GenerateOptions): Promise<Dispatched> {
     model: opts.model,
     providerModel: route.providerModel,
     image: opts.image ?? references?.[0],
+    endImage: opts.endImage,
     references,
     audio: opts.audio,
     video: opts.video,
