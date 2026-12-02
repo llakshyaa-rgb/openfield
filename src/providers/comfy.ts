@@ -186,11 +186,14 @@ export const comfyRouter: Provider = {
         const result = await comfy.models.run(params.providerModel, body, { maxBytes: 512 * 1024 * 1024 });
         const output = result.kind === "binary" ? [dataUrl(result.data, result.contentType)] : collectUrls(result.data, params.model.toLowerCase().includes("image") || /image/.test(params.providerModel) ? "image" : "video");
         if (!output.length) throw new Error("Comfy Router returned no downloadable media.");
-        return { id: `sync::${Date.now()}`, status: "succeeded", output, raw: result.kind === "json" ? result.data : undefined };
+        const id = `sync::${Date.now()}::${Math.random().toString(36).slice(2)}`;
+        const completed: Job = { id, status: "succeeded", output, raw: result.kind === "json" ? result.data : undefined };
+        active.set(id, completed);
+        return completed;
       }
       const id = `${params.providerModel}::${handle.requestId}`;
       handles.set(id, handle);
-      const kind = /image/.test(params.providerModel) ? "image" : "video";
+      const kind = modelKind(params.providerModel);
       const initial: Job = { id, status: "queued", raw: { requestId: handle.requestId, model: params.providerModel } };
       active.set(id, initial);
       const task = monitor(id, params.providerModel, handle, kind);
@@ -208,7 +211,7 @@ export const comfyRouter: Provider = {
     const model = id.slice(0, separator);
     const requestId = id.slice(separator + 2);
     try {
-      attach(id, model, requestId, /image/.test(model) ? "image" : "video");
+      attach(id, model, requestId, modelKind(model));
       return { id, status: "queued", raw: { requestId, model, resumed: true } };
     } catch (error) {
       return { id, status: "failed", error: error instanceof Error ? error.message : String(error), raw: error };
