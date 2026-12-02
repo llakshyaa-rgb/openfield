@@ -3,12 +3,14 @@
 
 import { generate, waitFor } from "../router.js";
 import type { Storyboard } from "./plan.js";
+import { reviewShot, type ShotQualityResult } from "../director/production.js";
 
 export interface ShotResult {
   index: number;
   subject: string;
   presets: string[];
-  status: "succeeded" | "failed";
+  status: "queued" | "succeeded" | "failed";
+  quality?: ShotQualityResult;
   output?: string[];
   error?: string;
 }
@@ -31,6 +33,8 @@ export async function runStoryboard(
   for (let i = 0; i < sb.shots.length; i++) {
     const s = sb.shots[i];
     log(`shot ${i + 1}/${sb.shots.length}: ${s.subject}`);
+    const quality = reviewShot({ subject: s.subject, presets: s.presets, cinema: s.cinema, durationSec: s.durationSec });
+    if (!quality.passed) log(`  preflight ${quality.score}/100: ${quality.issues.join(" ")}`);
     try {
       const { job, provider: prov } = await generate({
         subject: s.subject,
@@ -42,7 +46,7 @@ export async function runStoryboard(
       });
       provider = prov;
       if (job.status === "failed") {
-        shots.push({ index: i, subject: s.subject, presets: s.presets, status: "failed", error: job.error });
+        shots.push({ index: i, subject: s.subject, presets: s.presets, status: "failed", error: job.error, quality });
         continue;
       }
       if (opts.wait !== false) {
@@ -54,14 +58,15 @@ export async function runStoryboard(
           status: done.status === "succeeded" ? "succeeded" : "failed",
           output: done.output,
           error: done.error,
+          quality,
         });
         log(`  ${done.status}${done.output?.[0] ? " " + done.output[0] : ""}`);
       } else {
-        shots.push({ index: i, subject: s.subject, presets: s.presets, status: "succeeded", output: [job.id] });
+        shots.push({ index: i, subject: s.subject, presets: s.presets, status: "queued", output: [job.id], quality });
         log(`  queued job ${job.id}`);
       }
     } catch (e: any) {
-      shots.push({ index: i, subject: s.subject, presets: s.presets, status: "failed", error: e.message });
+      shots.push({ index: i, subject: s.subject, presets: s.presets, status: "failed", error: e.message, quality });
       log(`  failed: ${e.message}`);
     }
   }
