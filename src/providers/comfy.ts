@@ -44,15 +44,57 @@ function withKlingRefs(prompt: string, count: number): string {
   return `${prompt} (References: ${Array.from({ length: count }, (_, i) => `<<<image_${i + 1}>>>`).join(", ")})`;
 }
 
+function nearest(value: number, allowed: number[], fallback: number): number {
+  return allowed.reduce((best, candidate) => Math.abs(candidate - value) < Math.abs(best - value) ? candidate : best, fallback);
+}
+function dimensions(ratio: string, pixels: number): string {
+  const [rw, rh] = ratio.split(":").map(Number);
+  const aspect = Number.isFinite(rw / rh) && rw > 0 && rh > 0 ? rw / rh : 16 / 9;
+  const width = Math.max(256, Math.round(Math.sqrt(pixels * aspect) / 16) * 16);
+  const height = Math.max(256, Math.round((width / aspect) / 16) * 16);
+  return width + "*" + height;
+}
+function imageResolution(providerModel: string, value: string): string {
+  const lower = value.toLowerCase();
+  if (providerModel === "openai/gpt-image-2") return lower === "4k" || lower === "high" ? "high" : lower === "720p" || lower === "low" ? "low" : "medium";
+  if (providerModel.includes("gemini-")) return lower === "4k" ? "4K" : lower === "720p" ? "1K" : "2K";
+  if (providerModel === "kling/kling-image-o1") return lower === "4k" ? "4k" : lower === "720p" ? "1k" : "2k";
+  return value;
+}
+function videoDuration(providerModel: string, value: number): number {
+  const allowed: Record<string, number[]> = {
+    "byteplus/dreamina-seedance-2-5-260628": [5, 8, 10, 15],
+    "kling/kling-v3-omni": [5, 10, 15],
+    "veo/veo-3.1-generate-001": [4, 6, 8],
+    "wan/wan3.0-video": [5, 10, 15, 30],
+    "ltx/ltx-2-5-pro": [4, 6, 8, 10],
+    "minimax/minimax-h3": [5, 10, 15],
+  };
+  const values = allowed[providerModel];
+  return values ? nearest(value, values, values[0]) : value;
+}
+function videoResolution(providerModel: string, value: string): string {
+  const lower = value.toLowerCase();
+  if (providerModel === "minimax/minimax-h3") return lower === "4k" || lower === "2k" ? "2K" : "768P";
+  if (providerModel === "wan/wan3.0-video") return lower === "4k" ? "1080P" : lower.toUpperCase();
+  if (providerModel === "byteplus/dreamina-seedance-2-5-260628") return lower === "4k" ? "1080p" : lower;
+  if (providerModel === "ltx/ltx-2-5-pro") return lower === "4k" ? "1080p" : lower;
+  if (providerModel === "kling/kling-v3-omni") return lower === "4k" ? "1080p" : lower;
+  if (providerModel === "veo/veo-3.1-generate-001") return lower === "4k" ? "1080p" : lower;
+  return value;
+}
+
 /** Exact native request envelopes for Comfy Router models. */
 export function buildComfyInput(params: GenerateParams): Json {
   const refs = imageRefs(params);
   const start = params.image;
   const end = params.endImage;
   const seed = typeof params.extra?.seed === "number" ? params.extra.seed : undefined;
-  const duration = params.durationSec ?? 5;
+  const duration = videoDuration(params.providerModel, params.durationSec ?? 5);
   const ratio = params.aspectRatio ?? "16:9";
   const resolution = params.resolution ?? "720p";
+  const imgResolution = imageResolution(params.providerModel, resolution);
+  const vidResolution = videoResolution(params.providerModel, resolution);
   const audio = Boolean(params.withAudio);
   switch (params.providerModel) {
     case "bfl/flux-3-image":
@@ -61,17 +103,17 @@ export function buildComfyInput(params: GenerateParams): Json {
     case "vertexai/gemini-3-pro-image": {
       const parts: Json[] = refs.slice(0, 8).map(value => { const img = imageData(value); return { inlineData: { mimeType: img.mimeType, data: img.bytesBase64Encoded } }; });
       parts.push({ text: params.prompt });
-      return { contents: [{ role: "user", parts }], generationConfig: compact({ responseModalities: ["TEXT", "IMAGE"], imageConfig: { aspectRatio: ratio, imageSize: resolution }, seed }), uploadImagesToStorage: true };
+      return { contents: [{ role: "user", parts }], generationConfig: compact({ responseModalities: ["TEXT", "IMAGE"], imageConfig: { aspectRatio: ratio, imageSize: imgResolution }, seed }), uploadImagesToStorage: true };
     }
     case "qwen/qwen-image-3.0":
-      return { input: { messages: [{ role: "user", content: [...refs.slice(0, 3).map(url => ({ image: url })), { text: params.prompt }] }] }, parameters: compact({ n: 1, size: ratio, seed, negative_prompt: params.negativePrompt, prompt_extend: true, watermark: false }) };
+      return { input: { messages: [{ role: "user", content: [...refs.slice(0, 3).map(url => ({ image: url })), { text: params.prompt }] }] }, parameters: compact({ n: 1, size: dimensions(ratio, imgResolution === "2K" ? 4_000_000 : 1_050_000), seed, negative_prompt: params.negativePrompt, prompt_extend: true, watermark: false }) };
     case "byteplus/seedream-5-0-flash-260915":
     case "byteplus/seedream-5-0-pro-260628":
-      return compact({ prompt: params.prompt, size: resolution, image: refs.length ? refs.map(imageData).map(x => `data:${x.mimeType};base64,${x.bytesBase64Encoded}`) : undefined, seed, watermark: false, response_format: "url" });
+      return compact({ prompt: params.prompt, size: dimensions(ratio, resolution.toLowerCase() === "4k" ? 4_100_000 : resolution.toLowerCase() === "720p" ? 1_100_000 : 2_400_000), image: refs.length ? refs.map(imageData).map(x => `data:${x.mimeType};base64,${x.bytesBase64Encoded}`) : undefined, seed, watermark: false, response_format: "url" });
     case "kling/kling-image-o1":
-      return compact({ prompt: withKlingRefs(params.prompt, refs.length), aspect_ratio: ratio, resolution, n: 1, image_list: refs.length ? refs.slice(0, 6).map(url => ({ image: imageData(url).bytesBase64Encoded })) : undefined });
+      return compact({ prompt: withKlingRefs(params.prompt, refs.length), aspect_ratio: ratio, resolution: imgResolution, n: 1, image_list: refs.length ? refs.slice(0, 6).map(url => ({ image: imageData(url).bytesBase64Encoded })) : undefined });
     case "openai/gpt-image-2":
-      return compact({ prompt: params.prompt, size: ratio === "3:2" ? "1536x1024" : ratio === "2:3" ? "1024x1536" : "1024x1024", quality: resolution, n: 1, image: refs.length ? refs : undefined });
+      return compact({ prompt: params.prompt, size: ratio === "3:2" ? "1536x1024" : ratio === "2:3" ? "1024x1536" : "1024x1024", quality: imgResolution, n: 1, image: refs.length ? refs : undefined });
     case "xai/grok-imagine-image-2.0":
       return { prompt: params.prompt, aspect_ratio: ratio, resolution, n: 1 };
     case "byteplus/dreamina-seedance-2-5-260628": {
@@ -79,26 +121,26 @@ export function buildComfyInput(params: GenerateParams): Json {
       if (start) content.push({ type: "image_url", image_url: { url: start }, role: "first_frame" });
       if (end) content.push({ type: "image_url", image_url: { url: end }, role: "last_frame" });
       if (!start && !end) for (const url of (params.references ?? []).slice(0, 4)) content.push({ type: "image_url", image_url: { url }, role: "reference_image" });
-      return compact({ content, duration, resolution, ratio: start ? "adaptive" : ratio, generate_audio: audio, seed, watermark: false });
+      return compact({ content, duration, resolution: vidResolution, ratio: start ? "adaptive" : ratio, generate_audio: audio, seed, watermark: false });
     }
     case "kling/kling-v3-omni": {
       const image_list: Json[] = [];
       if (start) image_list.push({ image_url: imageData(start).bytesBase64Encoded, type: "first_frame" });
       if (end && start) image_list.push({ image_url: imageData(end).bytesBase64Encoded, type: "end_frame" });
       if (!start && params.references?.length) for (const url of params.references.slice(0, 4)) image_list.push({ image_url: imageData(url).bytesBase64Encoded });
-      return compact({ prompt: !start && params.references?.length ? withKlingRefs(params.prompt, params.references.length) : params.prompt, duration: String(duration), mode: resolution === "720p" ? "std" : "pro", aspect_ratio: start ? undefined : ratio, sound: audio ? "on" : "off", image_list: image_list.length ? image_list : undefined });
+      return compact({ prompt: !start && params.references?.length ? withKlingRefs(params.prompt, params.references.length) : params.prompt, duration: String(duration), mode: vidResolution === "720p" ? "std" : "pro", aspect_ratio: start ? undefined : ratio, sound: audio ? "on" : "off", image_list: image_list.length ? image_list : undefined });
     }
     case "veo/veo-3.1-generate-001": {
       const img = (url: string) => imageData(url);
       const instance = compact({ prompt: params.prompt, image: start ? img(start) : undefined, lastFrame: start && end ? img(end) : undefined, referenceImages: !start && params.references?.length ? params.references.slice(0, 3).map(url => ({ image: img(url), referenceType: "asset" })) : undefined });
-      return { instances: [instance], parameters: compact({ aspectRatio: ratio, durationSeconds: duration, generateAudio: audio, resolution, sampleCount: 1, seed, negativePrompt: params.negativePrompt, personGeneration: "allow_adult" }) };
+      return { instances: [instance], parameters: compact({ aspectRatio: ratio, durationSeconds: duration, generateAudio: audio, resolution: vidResolution, sampleCount: 1, seed, negativePrompt: params.negativePrompt, personGeneration: "allow_adult" }) };
     }
     case "wan/wan3.0-video": {
       const media: Json[] = [];
       if (start) media.push({ type: "first_frame", url: start });
       if (end) media.push({ type: "last_frame", url: end });
       for (const url of (params.references ?? []).slice(0, 4)) media.push({ type: "reference_image", url });
-      return { input: compact({ prompt: params.prompt, negative_prompt: params.negativePrompt, media: media.length ? media : undefined }), parameters: compact({ resolution: resolution.toUpperCase(), ratio: start || end ? "adaptive" : ratio, duration, audio, seed, prompt_extend: true, watermark: false }) };
+      return { input: compact({ prompt: params.prompt, negative_prompt: params.negativePrompt, media: media.length ? media : undefined }), parameters: compact({ resolution: vidResolution, ratio: start || end ? "adaptive" : ratio, duration, audio, seed, prompt_extend: true, watermark: false }) };
     }
     case "ltx/ltx-2-5-pro": {
       const width = ratio === "9:16" ? 720 : 1280;
@@ -110,7 +152,7 @@ export function buildComfyInput(params: GenerateParams): Json {
       if (start) content.push({ type: "image_url", image_url: { url: start }, role: "first_frame" });
       if (end) content.push({ type: "image_url", image_url: { url: end }, role: "last_frame" });
       if (!start && !end) for (const url of (params.references ?? []).slice(0, 4)) content.push({ type: "image_url", image_url: { url }, role: "reference_image" });
-      return compact({ content, duration, resolution: resolution.toUpperCase(), ratio: start || end ? undefined : ratio, seed });
+      return compact({ content, duration, resolution: vidResolution, ratio: start || end ? undefined : ratio, seed });
     }
     default: throw new Error(`Unsupported Comfy Router model schema: ${params.providerModel}`);
   }
