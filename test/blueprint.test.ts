@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { applyProductionBlueprint } from "../src/director/blueprint.js";
+import { PRESETS } from "../src/presets/index.js";
 
 describe("production blueprint", () => {
   it("fills missing shot direction, continuity, transitions and negative prompts", () => {
@@ -21,7 +22,7 @@ describe("production blueprint", () => {
       expect(shot.cinema?.movement).toBeTruthy();
       expect(shot.continuity).toBeTruthy();
       expect(shot.negativePrompt).toContain("flicker");
-      expect(shot.presets.some((id) => id === "dolly-in" || id === "tracking" || id === "orbit" || id === "crane-up" || id === "static")).toBe(true);
+      expect(shot.presets.some((id) => PRESETS.some((preset) => preset.id === id && preset.category === "camera"))).toBe(true);
     }
     expect(result.shots[0].cinema?.transition).toBeTruthy();
     expect(result.shots[1].cinema?.transition).toContain("final frame");
