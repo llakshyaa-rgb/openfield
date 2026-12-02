@@ -301,7 +301,7 @@
               <textarea id="prompt" placeholder="Describe your scene — use @ to add a character">${ST._seed || ""}</textarea>
               <div class="mentions hidden" id="mentions"></div>
               <button class="genbtn" id="gen"><span class="tri"></span> Generate</button>
-              <div class="prompt-tools"><button class="btn" id="enhance">Enhance prompt</button><button class="btn" id="addframe">First frame</button><input id="framefile" type="file" accept="image/png,image/jpeg,image/webp" hidden /><span class="file-name" id="frame-name">${ST.startFrame ? "Start frame attached" : "No start frame"}</span><span class="hint" id="enhance-state">AI prompt refinement uses your configured LLM.</span></div>
+              <div class="prompt-tools"><button class="btn" id="enhance">Enhance prompt</button><button class="btn" id="addframe">First frame</button><input id="framefile" type="file" accept="image/png,image/jpeg,image/webp" hidden /><button class="btn" id="addendframe">Last frame</button><input id="endframefile" type="file" accept="image/png,image/jpeg,image/webp" hidden /><span class="file-name" id="frame-name">${ST.startFrame ? "Start frame attached" : "No start frame"}</span><span class="hint" id="enhance-state">AI prompt refinement uses your configured LLM.</span></div>
             </div>
             <div class="controls">
               <div class="seg" id="mode"><button data-m="image" class="${ST.mode === "image" ? "on" : ""}">Image</button><button data-m="video" class="${ST.mode === "video" ? "on" : ""}">Video</button></div>
