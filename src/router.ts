@@ -7,6 +7,7 @@ import { replicate } from "./providers/replicate.js";
 import { custom } from "./providers/custom.js";
 import { comfyRouter } from "./providers/comfy.js";
 import { agnes } from "./providers/agnes.js";
+import { zhipu } from "./providers/zhipu.js";
 import { compose, type ComposeInput } from "./compose.js";
 import { getCharacter, identityPhrase } from "./soul.js";
 import { getLocation, locationPhrase } from "./locations.js";
@@ -19,6 +20,7 @@ const PROVIDERS: Record<string, Provider> = {
   custom,
   comfy: comfyRouter,
   agnes,
+  zhipu,
 };
 
 export function providerFor(route: Route): Provider {
