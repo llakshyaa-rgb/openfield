@@ -43,6 +43,8 @@ export async function runStoryboard(
         model: sb.model,
         character: opts.character,
         durationSec: s.durationSec,
+        negativePrompt: s.negativePrompt,
+        subject: s.continuity ? s.subject + '\nContinuity locks: ' + s.continuity : s.subject,
       });
       provider = prov;
       if (job.status === "failed") {
