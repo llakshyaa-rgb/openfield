@@ -175,7 +175,7 @@ export async function agentDirect(
   opts: { character?: string; maxSteps?: number; onStep?: (msg: string) => void } = {},
 ): Promise<AgentResult> {
   const log = opts.onStep ?? (() => {});
-  const state: AgentState = { title: "Untitled", model: CATALOG[0].id, character: opts.character, shots: [], done: false };
+  const state: AgentState = { title: "Untitled", model: CATALOG.find((entry) => ["t2v", "i2v", "both"].includes(entry.kind))?.id ?? "seedance-2.0", character: opts.character, shots: [], done: false };
   const messages: ChatMessage[] = [
     { role: "system", content: systemPrompt() },
     { role: "user", content: brief },
