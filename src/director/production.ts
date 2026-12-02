@@ -29,7 +29,7 @@ export function reviewShot(input: ShotQualityInput): ShotQualityResult {
   const issues: string[] = [];
   if ((input.subject?.trim().length ?? 0) < 12) issues.push("Describe a specific visible subject and action.");
   const cinema = input.cinema ?? {};
-  const hasCameraPreset = (input.presets ?? []).some((id) => /dolly|orbit|tracking|pan|tilt|crane|handheld|fpv|arc|truck|pedestal|snorricam|whip|static|top-down|dutch/.test(id));
+  const hasCameraPreset = (input.presets ?? []).some((id) => /dolly|zoom|orbit|tracking|pan|tilt|crane|handheld|fpv|arc|truck|pedestal|snorricam|whip|static|top-down|dutch|through-object|rack-focus|barrel-roll/.test(id));
   if (!cinema.movement && !hasCameraPreset) issues.push("Choose a camera movement or explicitly specify a locked-off camera.");
   if (!cinema.shotSize) issues.push("Specify a shot size to make framing predictable.");
   if (!cinema.lighting) issues.push("Specify a motivated lighting setup.");
