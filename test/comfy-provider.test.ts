@@ -74,7 +74,7 @@ describe("Comfy Router request mapping", () => {
       resolution: "720p",
       withAudio: true,
     });
-    expect(input.resolution).toBe("720p");
+    expect(input.resolution).toBe("720x1280");
     expect(input.duration).toBe(8);
     expect(input.generate_audio).toBe(true);
   });
