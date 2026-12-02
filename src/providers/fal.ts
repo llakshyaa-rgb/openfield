@@ -24,6 +24,7 @@ export const fal: Provider = {
     const body: Record<string, unknown> = {
       prompt: params.prompt,
       ...(params.image ? { image_url: params.image } : {}),
+      ...(params.endImage ? { end_image_url: params.endImage } : {}),
       ...(params.references?.length ? { reference_image_urls: params.references } : {}),
       ...(params.audio ? { audio_url: params.audio } : {}),
       ...(params.video ? { video_url: params.video } : {}),
