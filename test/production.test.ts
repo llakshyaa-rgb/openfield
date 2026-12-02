@@ -1,0 +1,31 @@
+import { describe, expect, it } from "vitest";
+import { DIRECTOR_ENHANCEMENTS, reviewShot } from "../src/director/production.js";
+
+describe("production direction", () => {
+  it("provides continuity and quality-control guidance", () => {
+    expect(DIRECTOR_ENHANCEMENTS).toContain("CONTINUITY LEDGER");
+    expect(DIRECTOR_ENHANCEMENTS).toContain("POST-GENERATION REVIEW");
+  });
+
+  it("flags incomplete shots without blocking generation", () => {
+    const result = reviewShot({ subject: "A person", presets: [] });
+    expect(result.passed).toBe(false);
+    expect(result.issues.length).toBeGreaterThan(0);
+    expect(result.score).toBeGreaterThanOrEqual(0);
+  });
+
+  it("passes a fully directed shot", () => {
+    const result = reviewShot({
+      subject: "A detective opens the apartment door and scans the dark room.",
+      presets: ["dolly-in"],
+      cinema: {
+        shotSize: "medium",
+        lighting: "motivated hallway practical",
+        composition: "frame within frame",
+      },
+      durationSec: 6,
+    });
+    expect(result.passed).toBe(true);
+    expect(result.score).toBe(100);
+  });
+});
