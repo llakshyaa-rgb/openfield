@@ -69,6 +69,8 @@ function videoDuration(providerModel: string, value: number): number {
     "wan/wan3.0-video": [5, 10, 15, 30],
     "ltx/ltx-2-5-pro": [4, 6, 8, 10],
     "minimax/minimax-h3": [5, 10, 15],
+    "xai/grok-imagine-video-1.5": [5, 8, 10, 15],
+    "bfl/flux-3-video": [5, 8, 10, 15, 20],
   };
   const values = allowed[providerModel];
   return values ? nearest(value, values, values[0]) : value;
@@ -80,7 +82,9 @@ function videoResolution(providerModel: string, value: string): string {
   if (providerModel === "byteplus/dreamina-seedance-2-5-260628") return lower === "4k" ? "1080p" : lower;
   if (providerModel === "ltx/ltx-2-5-pro") return lower === "4k" ? "1080p" : lower;
   if (providerModel === "kling/kling-v3-omni") return lower === "4k" ? "1080p" : lower;
-  if (providerModel === "veo/veo-3.1-generate-001") return lower === "4k" ? "1080p" : lower;
+  if (providerModel === "veo/veo-3.1-generate-001" || providerModel === "veo/veo-3.1-fast-generate-001") return lower === "4k" ? "1080p" : lower;
+  if (providerModel === "wan/wan3.0-video") return lower === "4k" ? "1080P" : lower.toUpperCase();
+  if (providerModel === "bfl/flux-3-video") return lower === "720p" ? "hd" : "fhd";
   return value;
 }
 
@@ -109,7 +113,7 @@ export function buildComfyInput(params: GenerateParams): Json {
       return { input: { messages: [{ role: "user", content: [...refs.slice(0, 3).map(url => ({ image: url })), { text: params.prompt }] }] }, parameters: compact({ n: 1, size: dimensions(ratio, imgResolution === "2K" ? 4_000_000 : 1_050_000), seed, negative_prompt: params.negativePrompt, prompt_extend: true, watermark: false }) };
     case "byteplus/seedream-5-0-flash-260915":
     case "byteplus/seedream-5-0-pro-260628":
-      return compact({ prompt: params.prompt, size: dimensions(ratio, resolution.toLowerCase() === "4k" ? 4_100_000 : resolution.toLowerCase() === "720p" ? 1_100_000 : 2_400_000), image: refs.length ? refs.map(imageData).map(x => `data:${x.mimeType};base64,${x.bytesBase64Encoded}`) : undefined, seed, watermark: false, response_format: "url" });
+      return compact({ prompt: params.prompt, size: dimensions(ratio, resolution.toLowerCase() === "4k" ? 4_100_000 : resolution.toLowerCase() === "720p" ? 1_100_000 : 2_400_000).replace("*", "x"), image: refs.length ? refs.map(imageData).map(x => `data:${x.mimeType};base64,${x.bytesBase64Encoded}`) : undefined, seed, watermark: false, response_format: "url" });
     case "kling/kling-image-o1":
       return compact({ prompt: withKlingRefs(params.prompt, refs.length), aspect_ratio: ratio, resolution: imgResolution, n: 1, image_list: refs.length ? refs.slice(0, 6).map(url => ({ image: imageData(url).bytesBase64Encoded })) : undefined });
     case "openai/gpt-image-2":
@@ -120,19 +124,20 @@ export function buildComfyInput(params: GenerateParams): Json {
       const content: Json[] = [{ type: "text", text: params.prompt }];
       if (start) content.push({ type: "image_url", image_url: { url: start }, role: "first_frame" });
       if (end) content.push({ type: "image_url", image_url: { url: end }, role: "last_frame" });
-      for (const url of (params.references ?? []).filter((url) => url !== start && url !== end).slice(0, 4)) content.push({ type: "image_url", image_url: { url }, role: "reference_image" });
+      if (!start && !end) for (const url of (params.references ?? []).slice(0, 4)) content.push({ type: "image_url", image_url: { url }, role: "reference_image" });
       return compact({ content, duration, resolution: vidResolution, ratio: start ? "adaptive" : ratio, generate_audio: audio, seed, watermark: false });
     }
     case "kling/kling-v3-omni": {
       const image_list: Json[] = [];
       if (start) image_list.push({ image_url: imageData(start).bytesBase64Encoded, type: "first_frame" });
       if (end && start) image_list.push({ image_url: imageData(end).bytesBase64Encoded, type: "end_frame" });
-      for (const url of (params.references ?? []).filter((url) => url !== start && url !== end).slice(0, 4)) image_list.push({ image_url: imageData(url).bytesBase64Encoded });
+      if (!start && !end) for (const url of (params.references ?? []).slice(0, 4)) image_list.push({ image_url: imageData(url).bytesBase64Encoded });
       return compact({ prompt: !start && params.references?.length ? withKlingRefs(params.prompt, params.references.length) : params.prompt, duration: String(duration), mode: vidResolution === "720p" ? "std" : "pro", aspect_ratio: start ? undefined : ratio, sound: audio ? "on" : "off", image_list: image_list.length ? image_list : undefined });
     }
-    case "veo/veo-3.1-generate-001": {
+    case "veo/veo-3.1-generate-001":
+    case "veo/veo-3.1-fast-generate-001": {
       const img = (url: string) => imageData(url);
-      const instance = compact({ prompt: params.prompt, image: start ? img(start) : undefined, lastFrame: start && end ? img(end) : undefined, referenceImages: params.references?.length ? params.references.filter((url) => url !== start && url !== end).slice(0, 3).map(url => ({ image: img(url), referenceType: "asset" })) : undefined });
+      const instance = compact({ prompt: params.prompt, image: start ? img(start) : undefined, lastFrame: start && end ? img(end) : undefined, referenceImages: !start && params.references?.length ? params.references.slice(0, 3).map(url => ({ image: img(url), referenceType: "asset" })) : undefined });
       return { instances: [instance], parameters: compact({ aspectRatio: ratio, durationSeconds: duration, generateAudio: audio, resolution: vidResolution, sampleCount: 1, seed, negativePrompt: params.negativePrompt, personGeneration: "allow_adult" }) };
     }
     case "wan/wan3.0-video": {
@@ -142,11 +147,19 @@ export function buildComfyInput(params: GenerateParams): Json {
       for (const url of (params.references ?? []).slice(0, 4)) media.push({ type: "reference_image", url });
       return { input: compact({ prompt: params.prompt, negative_prompt: params.negativePrompt, media: media.length ? media : undefined }), parameters: compact({ resolution: vidResolution, ratio: start || end ? "adaptive" : ratio, duration, audio, seed, prompt_extend: true, watermark: false }) };
     }
-    case "ltx/ltx-2-5-pro": {
-      const width = ratio === "9:16" ? 720 : 1280;
-      const height = ratio === "9:16" ? 1280 : 720;
-      return compact({ prompt: params.prompt, duration, fps: 25, generate_audio: audio, resolution: `${width}x${height}` });
+    case "ltx/ltx-2-5-pro":
+    case "ltx/ltx-2-5-fast": {
+      const sizes: Record<string, [number, number]> = { "720p": [1280, 720], "1080p": [1920, 1080], "1440p": [2560, 1440], "4k": [3840, 2160] };
+      const [width, height] = sizes[resolution.toLowerCase()] ?? sizes["1080p"];
+      const portrait = ratio === "9:16";
+      return compact({ prompt: params.prompt, duration, fps: 25, generate_audio: audio, resolution: `${portrait ? height : width}x${portrait ? width : height}` });
     }
+    case "bfl/flux-3-video": {
+      const keyframes = start ? (end ? [imageData(start).bytesBase64Encoded, imageData(end).bytesBase64Encoded] : imageData(start).bytesBase64Encoded) : undefined;
+      return compact({ mode: start ? "i2v" : "t2v", prompt: params.prompt, aspect_ratio: start ? "auto" : ratio, duration, resolution: vidResolution, generate_audio: audio, keyframes });
+    }
+    case "xai/grok-imagine-video-1.5":
+      return compact({ prompt: params.prompt, duration, aspect_ratio: ratio, image: start ? { type: "image_url", url: start } : undefined, reference_images: !start && params.references?.length ? params.references.map(url => ({ url })) : undefined });
     case "minimax/minimax-h3": {
       const content: Json[] = [{ type: "text", text: params.prompt }];
       if (start) content.push({ type: "image_url", image_url: { url: start }, role: "first_frame" });
