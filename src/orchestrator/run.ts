@@ -3,7 +3,7 @@
 
 import { generate, waitFor } from "../router.js";
 import type { Storyboard } from "./plan.js";
-import { reviewShot, type ShotQualityResult } from "../director/production.js";
+import { reviewShot, reviewStoryboard, type ShotQualityResult } from "../director/production.js";
 
 export interface ShotResult {
   index: number;
@@ -20,6 +20,7 @@ export interface RunResult {
   model: string;
   provider?: string;
   shots: ShotResult[];
+  sequenceQuality: ReturnType<typeof reviewStoryboard>;
 }
 
 export async function runStoryboard(
@@ -28,12 +29,14 @@ export async function runStoryboard(
 ): Promise<RunResult> {
   const log = opts.onProgress ?? (() => {});
   const shots: ShotResult[] = [];
+  const sequenceQuality = reviewStoryboard(sb.shots.map((shot) => ({ subject: shot.subject, presets: shot.presets, cinema: shot.cinema, durationSec: shot.durationSec, continuity: shot.continuity, transition: shot.cinema?.transition })));
+  log(`sequence quality ${sequenceQuality.score}/100${sequenceQuality.issues.length ? ": " + sequenceQuality.issues.join(" ") : ""}`);
   let provider: string | undefined;
 
   for (let i = 0; i < sb.shots.length; i++) {
     const s = sb.shots[i];
     log(`shot ${i + 1}/${sb.shots.length}: ${s.subject}`);
-    const quality = reviewShot({ subject: s.subject, presets: s.presets, cinema: s.cinema, durationSec: s.durationSec });
+    const quality = reviewShot({ subject: s.subject, presets: s.presets, cinema: s.cinema, durationSec: s.durationSec, continuity: s.continuity, transition: s.cinema?.transition });
     if (!quality.passed) log(`  preflight ${quality.score}/100: ${quality.issues.join(" ")}`);
     try {
       const { job, provider: prov } = await generate({
@@ -72,5 +75,5 @@ export async function runStoryboard(
     }
   }
 
-  return { title: sb.title, model: sb.model, provider, shots };
+  return { title: sb.title, model: sb.model, provider, shots, sequenceQuality };
 }
