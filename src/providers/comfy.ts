@@ -120,19 +120,19 @@ export function buildComfyInput(params: GenerateParams): Json {
       const content: Json[] = [{ type: "text", text: params.prompt }];
       if (start) content.push({ type: "image_url", image_url: { url: start }, role: "first_frame" });
       if (end) content.push({ type: "image_url", image_url: { url: end }, role: "last_frame" });
-      if (!start && !end) for (const url of (params.references ?? []).slice(0, 4)) content.push({ type: "image_url", image_url: { url }, role: "reference_image" });
+      for (const url of (params.references ?? []).filter((url) => url !== start && url !== end).slice(0, 4)) content.push({ type: "image_url", image_url: { url }, role: "reference_image" });
       return compact({ content, duration, resolution: vidResolution, ratio: start ? "adaptive" : ratio, generate_audio: audio, seed, watermark: false });
     }
     case "kling/kling-v3-omni": {
       const image_list: Json[] = [];
       if (start) image_list.push({ image_url: imageData(start).bytesBase64Encoded, type: "first_frame" });
       if (end && start) image_list.push({ image_url: imageData(end).bytesBase64Encoded, type: "end_frame" });
-      if (!start && params.references?.length) for (const url of params.references.slice(0, 4)) image_list.push({ image_url: imageData(url).bytesBase64Encoded });
+      for (const url of (params.references ?? []).filter((url) => url !== start && url !== end).slice(0, 4)) image_list.push({ image_url: imageData(url).bytesBase64Encoded });
       return compact({ prompt: !start && params.references?.length ? withKlingRefs(params.prompt, params.references.length) : params.prompt, duration: String(duration), mode: vidResolution === "720p" ? "std" : "pro", aspect_ratio: start ? undefined : ratio, sound: audio ? "on" : "off", image_list: image_list.length ? image_list : undefined });
     }
     case "veo/veo-3.1-generate-001": {
       const img = (url: string) => imageData(url);
-      const instance = compact({ prompt: params.prompt, image: start ? img(start) : undefined, lastFrame: start && end ? img(end) : undefined, referenceImages: !start && params.references?.length ? params.references.slice(0, 3).map(url => ({ image: img(url), referenceType: "asset" })) : undefined });
+      const instance = compact({ prompt: params.prompt, image: start ? img(start) : undefined, lastFrame: start && end ? img(end) : undefined, referenceImages: params.references?.length ? params.references.filter((url) => url !== start && url !== end).slice(0, 3).map(url => ({ image: img(url), referenceType: "asset" })) : undefined });
       return { instances: [instance], parameters: compact({ aspectRatio: ratio, durationSeconds: duration, generateAudio: audio, resolution: vidResolution, sampleCount: 1, seed, negativePrompt: params.negativePrompt, personGeneration: "allow_adult" }) };
     }
     case "wan/wan3.0-video": {
