@@ -12,6 +12,8 @@ export interface GenerateParams {
   providerModel: string;
   /** Optional start frame (image url or local path). */
   image?: string;
+  /** Optional final frame for first/last-frame video models. */
+  endImage?: string;
   /** Character reference images (Soul ID). Providers use as subject reference. */
   references?: string[];
   /** Audio url (lipsync / speak). */
