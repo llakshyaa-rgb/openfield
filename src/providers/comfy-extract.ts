@@ -1,5 +1,3 @@
-import type { Job } from "./types.js";
-
 const SKIP_KEYS = new Set([
   "last_frame_url", "watermark_url", "draft_cache", "status_url", "response_url",
   "cancel_url", "callback_url", "mp3_url", "wav_url", "poster", "thumbnail", "thumbnail_url",
