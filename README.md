@@ -79,8 +79,8 @@ subject + presets ──▶ compose() ──▶ router ──▶ provider adapte
 
 ## Feature status
 
-- [x] BYOK provider router (fal, Replicate, self-host) + 11-model catalog
-- [x] 61 presets across 7 categories (camera, lens, lighting, style, vfx, mood, transition)
+- [x] BYOK provider router (fal, Replicate, self-host and Comfy Router) + expanded multi-provider model catalog
+- [x] Expanded preset library across 7 categories (camera, lens, lighting, style, vfx, mood, transition)
 - [x] Cinema Studio — camera body / lens / focal / aperture / shot / angle ([docs](docs/cinema-studio.md))
 - [x] Recipes — one-click template gallery ([docs](docs/recipes.md))
 - [x] Prompt composer with stacking + `{subject}` resolution
