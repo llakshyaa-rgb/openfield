@@ -103,3 +103,5 @@ New presets and provider adapters are the easiest, highest-value PRs. See
 ## License
 
 MIT.
+
+<!-- integration-ci-validation -->
