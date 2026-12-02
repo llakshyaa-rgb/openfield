@@ -437,10 +437,14 @@
         hero.innerHTML = `<div class="hero-grid"></div><span class="hero-tag">rolling…</span><div class="ph"><div class="big" style="color:var(--amber)">◉ generating ${ST.batch} shot${ST.batch > 1 ? "s" : ""}</div></div>`;
         for (let i = 0; i < ST.batch; i++) {
           const body = { subject: prompt, presets, cinema, negativePrompt: $("#negative-prompt")?.value.trim() || undefined, image: ST.startFrame || undefined, endImage: ST.mode === "video" ? ST.endFrame || undefined : undefined, refs: ST.refs.map((src, index) => ({ handle: "ref-" + (index + 1), role: "reference", src })), character: ST.character || undefined, location: ST.location || undefined, model, aspectRatio: ST.aspect, resolution: ST.res, durationSec: ST.dur, withAudio: ST.audio };
-          const r = await api.post("/api/generate", body);
-          const item = { prompt, model, mode: ST.mode, ts: Date.now(), status: r.error ? "failed" : (r.job?.status || "queued"), error: r.error || r.job?.error, output: r.job?.output, provider: r.provider, job: r.job?.id };
-          GAL.unshift(item);
-          if (!r.error && r.job && ["queued", "running"].includes(item.status)) pollInto(item);
+          try {
+            const r = await api.post("/api/generate", body);
+            const item = { prompt, model, mode: ST.mode, ts: Date.now(), status: r.error ? "failed" : (r.job?.status || "queued"), error: r.error || r.job?.error, output: r.job?.output, provider: r.provider, job: r.job?.id };
+            GAL.unshift(item);
+            if (!r.error && r.job && ["queued", "running"].includes(item.status)) pollInto(item);
+          } catch (error) {
+            GAL.unshift({ prompt, model, mode: ST.mode, ts: Date.now(), status: "failed", error: error.message || "Generation request failed." });
+          }
         }
         hero.querySelector(".hero-tag").textContent = "openfield · cinema studio";
         hero.querySelector(".ph .big").textContent = "Generating — see the gallery below";
