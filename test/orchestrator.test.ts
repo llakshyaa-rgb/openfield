@@ -16,7 +16,7 @@ describe("orchestrator.sanitize", () => {
     expect(clean.model).not.toBe("not-a-real-model");
     // unknown preset removed, known kept
     expect(clean.shots[0].presets).toEqual(["orbit"]);
-    expect(clean.shots[1].presets).toEqual(["neon-noir"]);
+    expect(clean.shots[1].presets).toEqual(["neon-noir", "tracking"]);
   });
 
   it("rejects a storyboard with zero shots", () => {
