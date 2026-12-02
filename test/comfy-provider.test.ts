@@ -64,6 +64,63 @@ describe("Comfy Router request mapping", () => {
     expect(input.contents[0].parts[1].text).toBe("Keep the same face");
   });
 
+  it("maps LTX 2.5 Fast portrait resolution and audio", () => {
+    const input = buildComfyInput({
+      prompt: "A cinematic chase",
+      model: "ltx-2.5-fast-comfy",
+      providerModel: "ltx/ltx-2-5-fast",
+      durationSec: 8,
+      aspectRatio: "9:16",
+      resolution: "720p",
+      withAudio: true,
+    });
+    expect(input.resolution).toBe("720p");
+    expect(input.duration).toBe(8);
+    expect(input.generate_audio).toBe(true);
+  });
+
+  it("maps Veo Fast using the same native request envelope", () => {
+    const input = buildComfyInput({
+      prompt: "A sunrise over the ocean",
+      model: "veo-3.1-fast-comfy",
+      providerModel: "veo/veo-3.1-fast-generate-001",
+      durationSec: 6,
+      resolution: "1080p",
+    });
+    expect(input.instances[0].prompt).toBe("A sunrise over the ocean");
+    expect(input.parameters.durationSeconds).toBe(6);
+  });
+
+  it("maps FLUX 3 Video start and end keyframes", () => {
+    const input = buildComfyInput({
+      prompt: "A continuous camera move",
+      model: "flux-3-video-comfy",
+      providerModel: "bfl/flux-3-video",
+      image: "data:image/png;base64,Zm9v",
+      endImage: "data:image/png;base64,Zm9v",
+      durationSec: 8,
+      aspectRatio: "16:9",
+      resolution: "1080p",
+      withAudio: true,
+    });
+    expect(input.mode).toBe("i2v");
+    expect(input.keyframes).toHaveLength(2);
+    expect(input.generate_audio).toBe(true);
+  });
+
+  it("maps Grok Imagine Video reference inputs", () => {
+    const input = buildComfyInput({
+      prompt: "A cinematic aerial",
+      model: "grok-imagine-video-comfy",
+      providerModel: "xai/grok-imagine-video-1.5",
+      image: "data:image/png;base64,Zm9v",
+      durationSec: 8,
+      aspectRatio: "16:9",
+    });
+    expect(input.image.url).toMatch(/^data:image\\/png;base64,/);
+    expect(input.duration).toBe(8);
+  });
+
   it("rejects unsupported Comfy Router models instead of guessing their schema", () => {
     expect(() => buildComfyInput({
       prompt: "test",
