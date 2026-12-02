@@ -1,4 +1,5 @@
 import { PRESETS } from "../presets/index.js";
+import { inferPacing, climaxShotIndex } from "./pacing.js";
 
 type PlannedShot = {
   subject: string;
@@ -38,8 +39,11 @@ function chooseCameraPreset(index: number): string | undefined {
  */
 export function applyProductionBlueprint<T extends { shots: PlannedShot[] }>(storyboard: T): T {
   const total = storyboard.shots.length;
+  const profile = inferPacing([String((storyboard as { title?: string }).title ?? ""), ...storyboard.shots.map((shot) => shot.subject)].join(" "));
+  const climaxIndex = climaxShotIndex(profile, total);
   const shots = storyboard.shots.map((shot, index) => {
     const phase = total <= 1 ? 0 : index / (total - 1);
+    const phaseIndex = Math.min(profile.phases.length - 1, Math.round(phase * (profile.phases.length - 1)));
     const cinema = { ...(shot.cinema ?? {}) };
     cinema.shotSize ||= SHOT_SIZES[Math.min(SHOT_SIZES.length - 1, Math.round(phase * (SHOT_SIZES.length - 1)))];
     cinema.angle ||= ANGLES[Math.min(ANGLES.length - 1, Math.round(phase * (ANGLES.length - 1)))];
@@ -47,7 +51,12 @@ export function applyProductionBlueprint<T extends { shots: PlannedShot[] }>(sto
     cinema.depthOfField ||= DEPTH[Math.min(DEPTH.length - 1, Math.round(phase * (DEPTH.length - 1)))];
     cinema.composition ||= COMPOSITIONS[Math.min(COMPOSITIONS.length - 1, Math.round(phase * (COMPOSITIONS.length - 1)))];
     cinema.lighting ||= LIGHTING[Math.min(LIGHTING.length - 1, Math.round(phase * (LIGHTING.length - 1)))];
-    cinema.movement ||= MOVES[Math.min(MOVES.length - 1, Math.round(phase * (MOVES.length - 1)))];
+    cinema.movement ||= profile.cameraLanguage[phaseIndex];
+    cinema.pacingPhase ||= profile.phases[phaseIndex];
+    if (index === climaxIndex) {
+      cinema.shotSize ||= "dramatic close-up at the story climax";
+      cinema.composition ||= "strong focal hierarchy, decisive silhouette and controlled negative space";
+    }
     if (index < total - 1) cinema.transition ||= TRANSITIONS[index % TRANSITIONS.length];
     else cinema.transition ||= "end on a stable final frame";
     const presets = [...shot.presets];
