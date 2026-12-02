@@ -18,7 +18,7 @@ export interface AgentState {
   title: string;
   model: string;
   character?: string;
-  shots: Array<{ subject: string; presets: string[]; cinema?: Record<string, string>; durationSec?: number; narration?: string }>;
+  shots: Array<{ subject: string; presets: string[]; cinema?: Record<string, string>; durationSec?: number; narration?: string; negativePrompt?: string; continuity?: string; audioNotes?: string };
   done: boolean;
 }
 
@@ -80,6 +80,9 @@ export const TOOLS: ToolDef[] = [
           cinema: { type: "object", description: "cinema option ids by group, e.g. {body:'arri-alexa',focal:'f85'}" },
           durationSec: { type: "number" },
           narration: { type: "string" },
+          negativePrompt: { type: "string" },
+          continuity: { type: "string" },
+          audioNotes: { type: "string" },
         },
         required: ["subject"],
       },
@@ -125,7 +128,7 @@ export function runToolCall(name: string, args: any, state: AgentState): string 
     case "add_shot": {
       const presets = Array.isArray(args?.presets) ? args.presets.filter((p: string) => PRESET_IDS.has(p)) : [];
       const cinema = args?.cinema && typeof args.cinema === "object" ? args.cinema : undefined;
-      state.shots.push({ subject: String(args?.subject ?? ""), presets, cinema, durationSec: args?.durationSec, narration: args?.narration });
+      state.shots.push({ subject: String(args?.subject ?? ""), presets, cinema, durationSec: args?.durationSec, narration: args?.narration, negativePrompt: args?.negativePrompt, continuity: args?.continuity, audioNotes: args?.audioNotes });
       return `shot ${state.shots.length} added`;
     }
     case "finalize":
@@ -141,8 +144,8 @@ function systemPrompt(): string {
   const models = CATALOG.filter((m) => ["t2v", "i2v", "both"].includes(m.kind)).map((m) => m.id).join(", ");
   return [
     "You are the openfield Director, an expert AI filmmaker.",
-    "Turn the user's brief into a tight, well-directed shot list.",
-    "Workflow: call set_project first (pick a title and one model), then for each shot call add_shot with a concrete subject, fitting preset ids, and an optional cinema selection. Call finalize when done.",
+    "Turn the user's brief into a well-directed film sequence with emotional arc, continuity, pacing and model-aware sound design.",
+    "Workflow: call set_project first (pick a title and one model), then for each shot call add_shot with a concrete subject, fitting preset ids, cinema controls, continuity state, negative prompt and sound notes. Call finalize when done.",
     `Use search_presets to discover ids — preset categories: ${cats}. Use list_cinema for camera option ids. Use list_characters if the brief needs a recurring person.`,
     `Available models: ${models}. Keep shots to a focused sequence (3-6 unless asked otherwise). Only use ids returned by the tools.`,
   ].join("\n");
