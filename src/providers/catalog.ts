@@ -3,7 +3,7 @@
 // this is where "hella options" lives.
 
 export interface Route {
-  provider: "fal" | "replicate" | "custom" | "comfy";
+  provider: "fal" | "replicate" | "custom" | "comfy" | "agnes";
   providerModel: string;
 }
 
