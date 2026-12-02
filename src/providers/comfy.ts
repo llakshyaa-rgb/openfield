@@ -191,7 +191,7 @@ function attach(jobId: string, model: string, requestId: string): void {
   if (monitors.has(jobId)) return;
   configure();
   const handle = comfy.models.handle(model, requestId);
-  const task = monitor(jobId, handle);
+  const task = Promise.resolve().then(() => monitor(jobId, handle));
   monitors.set(jobId, task);
 }
 
@@ -208,7 +208,7 @@ export const comfyRouter: Provider = {
       const id = params.providerModel + "::" + handle.requestId;
       const initial: Job = { id, status: "queued", raw: { requestId: handle.requestId, model: params.providerModel } };
       jobs.set(id, initial);
-      const task = monitor(id, handle);
+      const task = Promise.resolve().then(() => monitor(id, handle));
       monitors.set(id, task);
       return initial;
     } catch (error) {
