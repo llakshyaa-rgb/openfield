@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { pickRoute } from "../src/router.js";
 import { findModel } from "../src/providers/catalog.js";
 
-const KEYS = ["FAL_KEY", "REPLICATE_API_TOKEN", "OPENFIELD_CUSTOM_URL", "OPENFIELD_CUSTOM_KEY"];
+const KEYS = ["FAL_KEY", "REPLICATE_API_TOKEN", "OPENFIELD_CUSTOM_URL", "OPENFIELD_CUSTOM_KEY", "COMFY_API_KEY"];
 
 describe("router.pickRoute", () => {
   let saved: Record<string, string | undefined>;
@@ -34,6 +34,12 @@ describe("router.pickRoute", () => {
     expect(pickRoute("kling-2.5")?.provider).toBe("replicate");
   });
 
+  it("selects Comfy Router models when COMFY_API_KEY is configured", () => {
+    process.env.COMFY_API_KEY = "x";
+    expect(pickRoute("seedance-2.5")?.provider).toBe("comfy");
+    expect(pickRoute("kling-3-omni")?.providerModel).toBe("kling/kling-v3-omni");
+  });
+
   it("throws on unknown model", () => {
     expect(() => pickRoute("does-not-exist")).toThrow(/unknown model/);
   });
@@ -42,7 +48,7 @@ describe("router.pickRoute", () => {
     for (const m of ["seedance-2.0", "wan-2.2", "ltx"]) {
       const entry = findModel(m)!;
       for (const r of entry.routes) {
-        expect(["fal", "replicate", "custom"]).toContain(r.provider);
+        expect(["fal", "replicate", "custom", "comfy"]).toContain(r.provider);
       }
     }
   });
