@@ -8,6 +8,7 @@ import { chat, type ToolDef } from "./llm.js";
 import { PRESETS } from "../presets/index.js";
 import { CATALOG } from "../providers/catalog.js";
 import { DIRECTOR_ENHANCEMENTS } from "../director/production.js";
+import { applyProductionBlueprint } from "../director/blueprint.js";
 
 export const ShotSchema = z.object({
   subject: z.string(),
@@ -108,7 +109,7 @@ export function sanitize(sb: Storyboard): Storyboard {
     ...s,
     presets: s.presets.filter((p) => presetSet.has(p)),
   }));
-  return { ...sb, model, shots };
+  return applyProductionBlueprint({ ...sb, model, shots });
 }
 
 export async function planStoryboard(brief: string, character?: string): Promise<Storyboard> {
