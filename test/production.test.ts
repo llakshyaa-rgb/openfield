@@ -16,7 +16,7 @@ describe("production direction", () => {
 
   it("flags missing continuity and transitions in a sequence", () => {
     const result = reviewStoryboard([
-      { subject: "A detective approaches the apartment door.", presets: ["dolly-in"], continuity: "same dark coat, key in right hand", transition: "cut on key entering lock" },
+      { subject: "A detective approaches the apartment door.", presets: ["dolly-in"], continuity: "same dark coat, key in right hand" },
       { subject: "The detective opens the door and enters.", presets: ["tracking"], continuity: "same dark coat, key returned to pocket" },
     ]);
     expect(result.passed).toBe(false);
