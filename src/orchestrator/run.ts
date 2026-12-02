@@ -40,7 +40,7 @@ export async function runStoryboard(
     if (!quality.passed) log(`  preflight ${quality.score}/100: ${quality.issues.join(" ")}`);
     try {
       const { job, provider: prov } = await generate({
-        subject: [s.subject, s.continuity ? 'Continuity locks: ' + s.continuity : '', s.audioNotes ? 'Sound direction: ' + s.audioNotes : ''].filter(Boolean).join('\n'),
+        subject: [s.subject, s.continuity ? "Continuity locks: " + s.continuity : "", s.audioNotes ? "Sound direction: " + s.audioNotes : "", s.narration ? "Narration: " + s.narration : ""].filter(Boolean).join("\n"),
         presets: s.presets,
         cinema: s.cinema,
         model: sb.model,
