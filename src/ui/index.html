@@ -262,7 +262,7 @@
       }
 
       // Studio state (prompt-first generation bar)
-      const ST = { genre: "", style: "", cam: {}, motion: "", character: "", location: "", mode: "video", model: "seedance-2.0", aspect: "16:9", res: "1080p", dur: 8, batch: 1, audio: false, startFrame: "" };
+      const ST = { genre: "", style: "", cam: {}, motion: "", character: "", location: "", mode: "video", model: "seedance-2.0", aspect: "16:9", res: "1080p", dur: 8, batch: 1, audio: false, startFrame: "", endFrame: "" };
       let GAL = [];
       const labelOf = (group, id) => (CINEMA[group] || []).find((o) => o.id === id)?.label;
       const styleLabel = (id) => PRESETS.find((p) => p.id === id)?.label;
@@ -301,7 +301,7 @@
               <textarea id="prompt" placeholder="Describe your scene — use @ to add a character">${ST._seed || ""}</textarea>
               <div class="mentions hidden" id="mentions"></div>
               <button class="genbtn" id="gen"><span class="tri"></span> Generate</button>
-              <div class="prompt-tools"><button class="btn" id="enhance">Enhance prompt</button><button class="btn" id="addframe">Add start frame</button><input id="framefile" type="file" accept="image/png,image/jpeg,image/webp" hidden /><span class="file-name" id="frame-name">${ST.startFrame ? "Start frame attached" : "No start frame"}</span><span class="hint" id="enhance-state">AI prompt refinement uses your configured LLM.</span></div>
+              <div class="prompt-tools"><button class="btn" id="enhance">Enhance prompt</button><button class="btn" id="addframe">First frame</button><input id="framefile" type="file" accept="image/png,image/jpeg,image/webp" hidden /><span class="file-name" id="frame-name">${ST.startFrame ? "Start frame attached" : "No start frame"}</span><span class="hint" id="enhance-state">AI prompt refinement uses your configured LLM.</span></div>
             </div>
             <div class="controls">
               <div class="seg" id="mode"><button data-m="image" class="${ST.mode === "image" ? "on" : ""}">Image</button><button data-m="video" class="${ST.mode === "video" ? "on" : ""}">Video</button></div>
@@ -381,14 +381,19 @@
           finally { btn.disabled = false; btn.textContent = "Enhance prompt"; }
         };
         $("#addframe").onclick = () => $("#framefile").click();
-        $("#framefile").onchange = async (event) => {
-          const file = event.target.files?.[0]; if (!file) return;
-          if (file.size > 12 * 1024 * 1024) { $("#frame-name").textContent = "Image must be under 12 MB."; return; }
-          const reader = new FileReader();
-          reader.onload = () => { ST.startFrame = String(reader.result); $("#frame-name").textContent = file.name + " attached"; };
-          reader.onerror = () => { $("#frame-name").textContent = "Could not read image."; };
-          reader.readAsDataURL(file);
+        const readFrame = (input, key, label) => {
+          $(input).onchange = (event) => {
+            const file = event.target.files?.[0]; if (!file) return;
+            if (file.size > 12 * 1024 * 1024) { $("#frame-name").textContent = "Image must be under 12 MB."; return; }
+            const reader = new FileReader();
+            reader.onload = () => { ST[key] = String(reader.result); $("#frame-name").textContent = label + ": " + file.name; };
+            reader.onerror = () => { $("#frame-name").textContent = "Could not read image."; };
+            reader.readAsDataURL(file);
+          };
         };
+        $("#addendframe").onclick = () => $("#endframefile").click();
+        readFrame("#framefile", "startFrame", "First frame");
+        readFrame("#endframefile", "endFrame", "Last frame");
         function wirePop(key) {
           const pop = $("#pop");
           pop.onclick = (e) => e.stopPropagation();
@@ -409,7 +414,7 @@
         const hero = $("#hero");
         hero.innerHTML = `<div class="hero-grid"></div><span class="hero-tag">rolling…</span><div class="ph"><div class="big" style="color:var(--amber)">◉ generating ${ST.batch} shot${ST.batch > 1 ? "s" : ""}</div></div>`;
         for (let i = 0; i < ST.batch; i++) {
-          const body = { subject: prompt, presets, cinema, image: ST.startFrame || undefined, character: ST.character || undefined, location: ST.location || undefined, model, aspectRatio: ST.aspect, resolution: ST.res, durationSec: ST.dur, withAudio: ST.audio };
+          const body = { subject: prompt, presets, cinema, image: ST.startFrame || undefined, endImage: ST.endFrame || undefined, character: ST.character || undefined, location: ST.location || undefined, model, aspectRatio: ST.aspect, resolution: ST.res, durationSec: ST.dur, withAudio: ST.audio };
           const r = await api.post("/api/generate", body);
           const item = { prompt, model, ts: Date.now(), status: r.error ? "failed" : "queued", error: r.error, provider: r.provider, job: r.job?.id };
           GAL.unshift(item);
