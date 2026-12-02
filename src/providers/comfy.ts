@@ -216,6 +216,7 @@ function attach(id: string, model: string, requestId: string, kind: "image" | "v
   configure();
   const handle = comfy.models.handle(model, requestId);
   handles.set(id, handle);
+  active.set(id, { id, status: "queued", raw: { requestId, model, resumed: true } });
   const task = monitor(id, model, handle, kind);
   monitors.set(id, task);
 }
