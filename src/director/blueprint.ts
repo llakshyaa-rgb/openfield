@@ -9,7 +9,6 @@ type PlannedShot = {
   continuity?: string;
 };
 
-type PlannedStoryboard<T extends { shots: PlannedShot[] }> = T;
 
 const SHOT_SIZES = ["wide establishing", "medium", "medium close-up", "close-up", "wide resolution"];
 const ANGLES = ["eye-level", "three-quarter profile", "low angle", "over-shoulder", "eye-level"];
@@ -37,7 +36,7 @@ function chooseCameraPreset(index: number): string | undefined {
  * Completes missing production fields without overwriting deliberate director choices.
  * This is a deterministic safety net after LLM planning, not a replacement for it.
  */
-export function applyProductionBlueprint<T extends PlannedStoryboard<T>>(storyboard: T): T {
+export function applyProductionBlueprint<T extends { shots: PlannedShot[] }>(storyboard: T): T {
   const total = storyboard.shots.length;
   const shots = storyboard.shots.map((shot, index) => {
     const phase = total <= 1 ? 0 : index / (total - 1);
