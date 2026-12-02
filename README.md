@@ -70,9 +70,9 @@ subject + presets ──▶ compose() ──▶ router ──▶ provider adapte
 ```
 
 - **Providers** ([`src/providers/`](src/providers/)) — `fal`, `replicate`, `custom` (self-host), and Comfy Router via the official Comfy SDK. Each reads its own key; OpenField never proxies it.
-- **Comfy Router models** — Seedance 2.5, Kling 3 Omni, Veo 3.1, Wan 3.0, LTX 2.5 Pro and MiniMax H3. Set `COMFY_API_KEY` in `.env` to enable these routes. Model access, pricing and availability are controlled by Comfy.
+- **Comfy Router models** — image routes for FLUX 3, Nano Banana 2.1/Pro, Qwen Image 3, Seedream 5 Flash/Pro, Kling Image O1, GPT Image 2 and Grok Imagine; video routes for Seedance 2.5, Kling 3 Omni, Veo 3.1/Fast, Wan 3.0, LTX 2.5 Pro/Fast, MiniMax H3, FLUX 3 Video and Grok Imagine Video 1.5. Set `COMFY_API_KEY` in `.env` to enable these routes. Model access, pricing and availability are controlled by Comfy.
 - **Catalog** ([`src/providers/catalog.ts`](src/providers/catalog.ts)) — model id ➜ multiple provider routes; first configured key wins.
-- **Presets** ([`src/presets/`](src/presets/)) — 47+ camera / lens / lighting / style / vfx fragments. Stackable, model-agnostic.
+- **Presets** ([`src/presets/`](src/presets/)) — 66 camera-movement techniques plus lens / lighting / style / vfx / mood / transition fragments. Stackable, model-agnostic.
 - **Soul ID** ([`src/soul.ts`](src/soul.ts)) — character store + reference threading. [docs](docs/soul-id.md).
 - **Orchestrator** ([`src/orchestrator/`](src/orchestrator/)) — LLM director, brief ➜ storyboard ➜ shots. [docs](docs/orchestrator.md).
 - **Server + UI** ([`src/server.ts`](src/server.ts), [`src/ui/`](src/ui/)) — zero-dep local app.
@@ -92,7 +92,9 @@ subject + presets ──▶ compose() ──▶ router ──▶ provider adapte
 - [x] Director: the **real Nous Hermes 3** in a multi-tool agent loop ([docs](docs/orchestrator.md))
 - [x] MCP server
 - [x] Cross-platform app (local web + Electron for mac/win)
-- [x] Comfy Router provider adapter with model-specific schemas, reference/keyframe inputs and SDK queue monitoring
+- [x] Comfy Router provider adapter with model-specific request builders, reference/keyframe inputs, queue monitoring, restart reattachment and model-aware result extraction
+- [x] Expanded 66-technique camera movement library and additional visual styles
+- [x] AI Director production blueprint with shot framing, lens, depth, composition, lighting, continuity, transitions, negative constraints, genre-aware pacing and climax placement
 - [ ] Direct Volcengine and local ComfyUI workflow provider
 
 ## Contributing
