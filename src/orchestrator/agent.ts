@@ -18,7 +18,7 @@ export interface AgentState {
   title: string;
   model: string;
   character?: string;
-  shots: Array<{ subject: string; presets: string[]; cinema?: Record<string, string>; durationSec?: number; narration?: string; negativePrompt?: string; continuity?: string; audioNotes?: string };
+  shots: Array<{ subject: string; presets: string[]; cinema?: Record<string, string>; durationSec?: number; narration?: string; negativePrompt?: string; continuity?: string; audioNotes?: string }>;
   done: boolean;
 }
 
