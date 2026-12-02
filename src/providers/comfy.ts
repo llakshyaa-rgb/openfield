@@ -57,6 +57,28 @@ export function buildComfyInput(params: GenerateParams): Json {
   const audio = Boolean(params.withAudio);
 
   switch (params.providerModel) {
+    case "bfl/flux-3-image":
+      return compact({ prompt: params.prompt, aspect_ratio: ratio, resolution, images: refs.length ? refs.map((url) => imageData(url).bytesBase64Encoded) : undefined });
+    case "vertexai/gemini-nano-banana-2.1":
+    case "vertexai/gemini-3-pro-image": {
+      const parts: Json[] = refs.slice(0, 8).map((url) => { const img = imageData(url); return { inlineData: { mimeType: img.mimeType, data: img.bytesBase64Encoded } }; });
+      parts.push({ text: params.prompt });
+      return { contents: [{ role: "user", parts }], generationConfig: { responseModalities: ["TEXT", "IMAGE"], imageConfig: { aspectRatio: ratio, imageSize: resolution }, seed }, uploadImagesToStorage: true };
+    }
+    case "qwen/qwen-image-3.0": {
+      const parts: Json[] = refs.slice(0, 3).map((url) => ({ image: url }));
+      parts.push({ text: params.prompt });
+      return { input: { messages: [{ role: "user", content: parts }] }, parameters: compact({ n: 1, size: ratio, seed, negative_prompt: params.negativePrompt, prompt_extend: true, watermark: false }) };
+    }
+    case "byteplus/seedream-5-0-flash-260915":
+    case "byteplus/seedream-5-0-pro-260628":
+      return compact({ prompt: params.prompt, size: resolution, image: refs.length ? refs.map((url) => imageData(url).bytesBase64Encoded) : undefined, seed, watermark: false, response_format: "url" });
+    case "kling/kling-image-o1":
+      return compact({ prompt: params.prompt, aspect_ratio: ratio, resolution, n: 1, image_list: refs.length ? refs.slice(0, 6).map((url) => ({ image: imageData(url).bytesBase64Encoded })) : undefined });
+    case "openai/gpt-image-2":
+      return compact({ prompt: params.prompt, size: ratio === "3:2" ? "1536x1024" : ratio === "2:3" ? "1024x1536" : "1024x1024", quality: resolution, n: 1, image: refs.length ? refs : undefined });
+    case "xai/grok-imagine-image-2.0":
+      return compact({ prompt: params.prompt, aspect_ratio: ratio, resolution, n: 1 });
     case "byteplus/dreamina-seedance-2-5-260628": {
       const content: Json[] = [{ type: "text", text: params.prompt }];
       if (start) content.push({ type: "image_url", image_url: { url: start }, role: "first_frame" });
