@@ -12,6 +12,28 @@ function statusOf(status: string): JobStatus {
   return "queued";
 }
 
+
+async function normalizeImage(value: string): Promise<string> {
+  if (value.startsWith("data:image/")) return value;
+  if (!/^https?:\/\//i.test(value)) throw new Error("Comfy Router image inputs must be image data URLs or public HTTP(S) URLs.");
+  const response = await fetch(value, { signal: AbortSignal.timeout(20_000) });
+  if (!response.ok) throw new Error("Could not download a reference image for Comfy Router (" + response.status + ").");
+  const mime = response.headers.get("content-type")?.split(";")[0] ?? "application/octet-stream";
+  if (!mime.startsWith("image/")) throw new Error("Comfy Router reference URL did not return an image.");
+  const bytes = new Uint8Array(await response.arrayBuffer());
+  if (bytes.byteLength > 12 * 1024 * 1024) throw new Error("Comfy Router reference images must be no larger than 12 MB.");
+  return "data:" + mime + ";base64," + Buffer.from(bytes).toString("base64");
+}
+
+async function normalizeImages(params: GenerateParams): Promise<GenerateParams> {
+  const [image, endImage, ...references] = await Promise.all([
+    params.image ? normalizeImage(params.image) : Promise.resolve(undefined),
+    params.endImage ? normalizeImage(params.endImage) : Promise.resolve(undefined),
+    ...(params.references ?? []).map(normalizeImage),
+  ]);
+  return { ...params, image, endImage, references };
+}
+
 function imageData(value: string): { bytesBase64Encoded: string; mimeType: string } {
   const match = /^data:(image\/[\w.+-]+);base64,(.+)$/s.exec(value);
   if (!match) throw new Error("Comfy Router frame inputs must be image data URLs or public image URLs.");
@@ -159,7 +181,8 @@ export const comfyRouter: Provider = {
   async create(params: GenerateParams): Promise<Job> {
     try {
       configure();
-      const handle = await comfy.models.submit(params.providerModel, buildComfyInput(params));
+      const normalized = await normalizeImages(params);
+      const handle = await comfy.models.submit(params.providerModel, buildComfyInput(normalized));
       const id = params.providerModel + "::" + handle.requestId;
       const initial: Job = { id, status: "queued", raw: { requestId: handle.requestId, model: params.providerModel } };
       jobs.set(id, initial);
