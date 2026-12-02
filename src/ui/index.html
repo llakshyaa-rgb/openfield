@@ -438,9 +438,9 @@
         for (let i = 0; i < ST.batch; i++) {
           const body = { subject: prompt, presets, cinema, negativePrompt: $("#negative-prompt")?.value.trim() || undefined, image: ST.startFrame || undefined, endImage: ST.mode === "video" ? ST.endFrame || undefined : undefined, refs: ST.refs.map((src, index) => ({ handle: "ref-" + (index + 1), role: "reference", src })), character: ST.character || undefined, location: ST.location || undefined, model, aspectRatio: ST.aspect, resolution: ST.res, durationSec: ST.dur, withAudio: ST.audio };
           const r = await api.post("/api/generate", body);
-          const item = { prompt, model, ts: Date.now(), status: r.error ? "failed" : "queued", error: r.error, provider: r.provider, job: r.job?.id };
+          const item = { prompt, model, ts: Date.now(), status: r.error ? "failed" : (r.job?.status || "queued"), error: r.error || r.job?.error, output: r.job?.output, provider: r.provider, job: r.job?.id };
           GAL.unshift(item);
-          if (!r.error && r.job) pollInto(item);
+          if (!r.error && r.job && ["queued", "running"].includes(item.status)) pollInto(item);
         }
         hero.querySelector(".hero-tag").textContent = "openfield · cinema studio";
         hero.querySelector(".ph .big").textContent = "Generating — see the gallery below";
