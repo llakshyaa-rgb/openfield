@@ -119,6 +119,10 @@ async function main() {
         resolution: flag("resolution"),
       });
       if (job.status === "failed") return fail(job.error ?? "create failed");
+      if (job.status === "succeeded") {
+        console.log("done:\n" + (job.output ?? []).join("\n"));
+        break;
+      }
       console.log(`job ${job.id} queued on ${provider}`);
 
       if (has("wait")) {
@@ -148,6 +152,10 @@ async function main() {
         video: flag("video"),
       });
       if (job.status === "failed") return fail(job.error ?? "op failed");
+      if (job.status === "succeeded") {
+        console.log("done:\n" + (job.output ?? []).join("\n"));
+        break;
+      }
       console.log(`${cmd} queued on ${provider}, job ${job.id}`);
       if (has("wait")) {
         const done = await waitFor(provider, job.id);
