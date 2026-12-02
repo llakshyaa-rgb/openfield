@@ -23,7 +23,7 @@ export function inferPacing(text: string): PacingProfile {
   const value = text.toLowerCase();
   if (/comedy|comic|funny|humou?r|prank|satire|gag/.test(value)) return PROFILES.comedy;
   if (/horror|thriller|mystery|detective|crime|suspense|heist|investigat/.test(value)) return PROFILES.suspense;
-  if (/romance|love|heartbreak|intimate|melanchol|poetic|slice.of.life|drama/.test(value)) return PROFILES.slow;
+  if (/romanc(e|tic)|love|heartbreak|intimate|melanchol|poetic|slice.of.life|drama/.test(value)) return PROFILES.slow;
   if (/war|battle|epic|fantasy|myth|saga|kingdom|giant|massive/.test(value)) return PROFILES.epic;
   if (/action|fight|chase|martial|revenge|explosion|combat|race/.test(value)) return PROFILES.fast;
   return PROFILES.standard;
