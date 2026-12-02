@@ -1,5 +1,5 @@
-// Agnes AI video provider. Free-plan access requires an Agnes API key.
-// The Flash model is documented as 720p; promotional pricing/quotas can change.
+// Agnes AI video provider. Flash access is currently advertised as a free promotion;
+// it still requires an Agnes Platform account/API key and may have queue/rate limits.
 // Keep the key server-side in AGNES_API_KEY.
 
 import type { GenerateParams, Job, JobStatus, Provider } from "./types.js";
@@ -28,19 +28,23 @@ export const agnes: Provider = {
 
   async create(params: GenerateParams): Promise<Job> {
     const key = process.env.AGNES_API_KEY?.trim();
-    if (!key) throw new Error("Agnes AI: missing AGNES_API_KEY. Create a free API key at https://platform.agnes-ai.com/.");
+    if (!key) throw new Error("Agnes AI: missing AGNES_API_KEY. Create an account and API key at https://platform.agnes-ai.com/.");
 
     const seconds = Math.min(12, Math.max(4, Math.round(params.durationSec ?? 8)));
     const ratio = params.aspectRatio ?? "16:9";
+    const hasImage = Boolean(params.image || params.references?.length);
+    const mode = params.image ? "keyframe" : hasImage ? "reference" : "text";
     const body: Record<string, unknown> = {
       model: MODEL,
       prompt: params.prompt,
+      mode,
       size: "720P",
       seconds: String(seconds),
       n: 1,
       aspect_ratio: ratio,
     };
-    if (params.image) body.image = params.image;
+    if (params.image) body.first_frame = params.image;
+    else if (params.references?.length) body.images = params.references.slice(0, 5);
 
     const response = await fetch(`${BASE}/v1/videos`, {
       method: "POST",
@@ -52,8 +56,8 @@ export const agnes: Provider = {
     if (!response.ok) {
       return { id: "", status: "failed", error: data.message ?? data.error ?? JSON.stringify(data), raw: data };
     }
-    const id = String(data.video_id ?? data.id ?? "");
-    if (!id) return { id: "", status: "failed", error: "Agnes AI returned no video_id.", raw: data };
+    const id = String(data.video_id ?? data.task_id ?? data.id ?? "");
+    if (!id) return { id: "", status: "failed", error: "Agnes AI returned no video_id or task_id.", raw: data };
     return { id, status: statusOf(data.status ?? "queued"), raw: data };
   },
 
@@ -72,7 +76,8 @@ export const agnes: Provider = {
       return { id: jobId, status: "failed", error: data.message ?? data.error ?? JSON.stringify(data), raw: data };
     }
     const status = statusOf(data.status);
-    const output = typeof data.url === "string" && data.url ? [data.url] : [];
+    const outputUrl = data.url ?? data.video_url ?? data.metadata?.url;
+    const output = typeof outputUrl === "string" && outputUrl ? [outputUrl] : [];
     return {
       id: jobId,
       status: status === "succeeded" && !output.length ? "running" : status,
