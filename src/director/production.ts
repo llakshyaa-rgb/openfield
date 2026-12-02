@@ -64,5 +64,5 @@ export function reviewStoryboard(shots: StoryboardQualityInput[]): StoryboardQua
   }
   const weakShots = shotResults.filter((result) => !result.passed).length;
   const score = Math.max(0, Math.round(100 - weakShots * 8 - issues.length * 4));
-  return { score, passed: score >= 75, shotResults, issues };
+  return { score, passed: score >= 75 && weakShots === 0 && issues.length === 0, shotResults, issues };
 }
