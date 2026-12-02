@@ -37,7 +37,7 @@ async function normalizeImages(params: GenerateParams): Promise<GenerateParams> 
   return { ...params, image, endImage, references };
 }
 function imageRefs(params: GenerateParams): string[] {
-  return [...(params.image ? [params.image] : []), ...(params.references ?? [])];
+  return [...new Set([...(params.image ? [params.image] : []), ...(params.references ?? [])])];
 }
 function withKlingRefs(prompt: string, count: number): string {
   if (!count || /<<<image_\d+>>>/.test(prompt)) return prompt;
