@@ -117,7 +117,7 @@ describe("Comfy Router request mapping", () => {
       durationSec: 8,
       aspectRatio: "16:9",
     });
-    expect(input.image.url).toMatch(/^data:image\\/png;base64,/);
+    expect(input.image.url).toMatch(/^data:image\/png;base64,/);
     expect(input.duration).toBe(8);
   });
 
