@@ -24,7 +24,7 @@ import { listLocations, getLocation, upsertLocation, removeLocation, locationPhr
 const HERE = dirname(fileURLToPath(import.meta.url));
 const UI_DIR = join(HERE, "ui");
 const KEY_FILE = join(process.cwd(), ".openfield-secrets.json");
-const KEY_FIELDS = ["AGNES_API_KEY", "FAL_KEY", "REPLICATE_API_TOKEN", "COMFY_API_KEY", "OPENFIELD_CUSTOM_URL", "OPENFIELD_CUSTOM_KEY", "OPENROUTER_API_KEY"];
+const KEY_FIELDS = ["AGNES_API_KEY", "ZHIPU_API_KEY", "FAL_KEY", "REPLICATE_API_TOKEN", "COMFY_API_KEY", "OPENFIELD_CUSTOM_URL", "OPENFIELD_CUSTOM_KEY", "OPENROUTER_API_KEY"];
 async function loadLocalKeys() {
   try { const saved = JSON.parse(await readFile(KEY_FILE, "utf8")) as Record<string, string>;
     for (const name of KEY_FIELDS) if (typeof saved[name] === "string" && saved[name]) process.env[name] = saved[name];
