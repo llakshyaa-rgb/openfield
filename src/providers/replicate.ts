@@ -29,6 +29,7 @@ export const replicate: Provider = {
     const key = requireKey(replicate);
     const input: Record<string, unknown> = {
       prompt: params.prompt,
+      ...(params.negativePrompt ? { negative_prompt: params.negativePrompt } : {}),
       ...(params.image ? { image: params.image } : {}),
       ...(params.endImage ? { last_frame: params.endImage } : {}),
       ...(params.references?.length ? { reference_images: params.references } : {}),
