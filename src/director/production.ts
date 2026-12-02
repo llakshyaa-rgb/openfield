@@ -35,3 +35,32 @@ export function reviewShot(input: ShotQualityInput): ShotQualityResult {
   if (input.durationSec !== undefined && (input.durationSec <= 0 || input.durationSec > 30)) issues.push("Check shot duration against the selected model's supported range.");
   return { score: Math.max(0, 100 - issues.length * 15), passed: issues.length === 0, issues };
 }
+
+export interface StoryboardQualityInput extends ShotQualityInput {
+  continuity?: string;
+  transition?: string;
+}
+
+export interface StoryboardQualityResult {
+  score: number;
+  passed: boolean;
+  shotResults: ShotQualityResult[];
+  issues: string[];
+}
+
+/** Cross-shot review for continuity and sequence-level direction. Advisory only. */
+export function reviewStoryboard(shots: StoryboardQualityInput[]): StoryboardQualityResult {
+  const shotResults = shots.map((shot) => reviewShot(shot));
+  const issues: string[] = [];
+  if (shots.length > 1) {
+    shots.forEach((shot, index) => {
+      if (!shot.continuity?.trim()) issues.push(`Shot ${index + 1}: continuity state is not explicitly carried forward.`);
+      if (index < shots.length - 1 && !shot.transition?.trim()) {
+        issues.push(`Shot ${index + 1}: transition into the next shot is not described.`);
+      }
+    });
+  }
+  const weakShots = shotResults.filter((result) => !result.passed).length;
+  const score = Math.max(0, Math.round(100 - weakShots * 8 - issues.length * 4));
+  return { score, passed: score >= 75, shotResults, issues };
+}
