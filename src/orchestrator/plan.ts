@@ -15,6 +15,9 @@ export const ShotSchema = z.object({
   cinema: z.record(z.string()).optional(),
   durationSec: z.number().optional(),
   narration: z.string().optional(),
+  negativePrompt: z.string().optional(),
+  continuity: z.string().optional(),
+  audioNotes: z.string().optional(),
 });
 export type Shot = z.infer<typeof ShotSchema>;
 
@@ -63,6 +66,9 @@ const storyboardTool: ToolDef = {
               },
               durationSec: { type: "number" },
               narration: { type: "string", description: "optional voiceover line" },
+              negativePrompt: { type: "string" },
+              continuity: { type: "string", description: "state inherited from previous shot: wardrobe, props, position, action and lighting" },
+              audioNotes: { type: "string", description: "dialogue, ambience and foley notes" },
             },
             required: ["subject", "presets"],
           },
@@ -80,6 +86,7 @@ function systemPrompt(character?: string): string {
     "You are a director planning a short AI-generated video.",
     "Break the brief into a tight sequence of shots. Each shot has a concrete subject and 1-3 stacked presets that fit the mood.",
     DIRECTOR_ENHANCEMENTS,
+    "For every shot, describe continuity state to carry into the next shot. Plan a coherent emotional/action pacing curve. Add negativePrompt and audioNotes only when useful.",
     "Fill optional cinema controls when useful: shotSize, angle, lens, depthOfField, lighting, composition, movement and transition. Never stack physically contradictory camera moves.",
     character
       ? `Every shot features the same character "${character}" — keep the subject consistent with them.`
