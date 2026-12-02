@@ -238,8 +238,11 @@
       }
       function view(html) { $("#view").innerHTML = `<span class="brackets"><span class="tl"></span><span class="tr"></span><span class="bl"></span><span class="br"></span></span>` + html; }
 
-      function modelOpts() {
-        return MODELS.map((m) => {
+      function modelOpts(mode = "video") {
+        const allowed = MODELS.filter((m) => mode === "image"
+          ? m.kind === "image"
+          : ["t2v", "i2v", "both"].includes(m.kind));
+        return allowed.map((m) => {
           const ok = m.routes.some((r) => CONFIGURED.includes(r.provider));
           return `<option value="${m.id}">${m.label}${ok ? "" : " — no key"}</option>`;
         }).join("");
@@ -305,7 +308,7 @@
             </div>
             <div class="controls">
               <div class="seg" id="mode"><button data-m="image" class="${ST.mode === "image" ? "on" : ""}">Image</button><button data-m="video" class="${ST.mode === "video" ? "on" : ""}">Video</button></div>
-              <span class="ctrl-lbl">model</span><select id="model">${modelOpts()}</select>
+              <span class="ctrl-lbl">model</span><select id="model">${modelOpts(ST.mode)}</select>
               <select id="aspect">${["16:9", "9:16", "1:1", "2.39:1", "4:5"].map((a) => `<option ${a === ST.aspect ? "selected" : ""}>${a}</option>`).join("")}</select>
               <select id="res">${["720p", "1080p", "4k"].map((r) => `<option ${r === ST.res ? "selected" : ""}>${r}</option>`).join("")}</select>
               <select id="dur">${[4, 6, 8, 10].map((d) => `<option ${d === ST.dur ? "selected" : ""} value="${d}">${d}s</option>`).join("")}</select>
@@ -339,7 +342,12 @@
         document.addEventListener("click", () => $("#pop")?.classList.add("hidden"), { once: true });
 
         // controls
-        $("#mode").querySelectorAll("button").forEach((b) => (b.onclick = () => { ST.mode = b.dataset.m; studio(); }));
+        $("#mode").querySelectorAll("button").forEach((b) => (b.onclick = () => {
+          ST.mode = b.dataset.m;
+          const available = MODELS.filter((m) => ST.mode === "image" ? m.kind === "image" : ["t2v", "i2v", "both"].includes(m.kind));
+          if (!available.some((m) => m.id === ST.model)) ST.model = available[0]?.id || (ST.mode === "image" ? "image" : "seedance-2.0");
+          studio();
+        }));
         $("#model").onchange = (e) => (ST.model = e.target.value);
         $("#aspect").onchange = (e) => (ST.aspect = e.target.value);
         $("#res").onchange = (e) => (ST.res = e.target.value);
@@ -424,7 +432,7 @@
         const cinema = { ...ST.cam };
         if (ST.genre) cinema.genre = ST.genre;
         const presets = [...new Set([ST.style, ST.motion].filter(Boolean))];
-        const model = ST.mode === "image" ? "image" : ST.model;
+        const model = ST.model;
         const hero = $("#hero");
         hero.innerHTML = `<div class="hero-grid"></div><span class="hero-tag">rolling…</span><div class="ph"><div class="big" style="color:var(--amber)">◉ generating ${ST.batch} shot${ST.batch > 1 ? "s" : ""}</div></div>`;
         for (let i = 0; i < ST.batch; i++) {
