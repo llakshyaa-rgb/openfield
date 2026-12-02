@@ -56,6 +56,7 @@ function dimensions(ratio: string, pixels: number): string {
 }
 function imageResolution(providerModel: string, value: string): string {
   const lower = value.toLowerCase();
+  if (providerModel === "bfl/flux-3-image") return lower === "4k" ? "4k" : lower === "1080p" || lower === "2k" ? "2k" : lower === "1.5k" ? "1.5k" : "1k";
   if (providerModel === "openai/gpt-image-2") return lower === "4k" || lower === "high" ? "high" : lower === "720p" || lower === "low" ? "low" : "medium";
   if (providerModel.includes("gemini-")) return lower === "4k" ? "4K" : lower === "720p" ? "1K" : "2K";
   if (providerModel === "kling/kling-image-o1") return lower === "4k" ? "4k" : lower === "720p" ? "1k" : "2k";
@@ -102,7 +103,7 @@ export function buildComfyInput(params: GenerateParams): Json {
   const audio = Boolean(params.withAudio);
   switch (params.providerModel) {
     case "bfl/flux-3-image":
-      return compact({ prompt: params.prompt, aspect_ratio: ratio, resolution: resolution.toLowerCase(), images: refs.length ? refs.map(imageData).map(x => x.bytesBase64Encoded) : undefined });
+      return compact({ prompt: params.prompt, aspect_ratio: ratio, resolution: imgResolution, images: refs.length ? refs.map(imageData).map(x => x.bytesBase64Encoded) : undefined });
     case "vertexai/gemini-nano-banana-2.1":
     case "vertexai/gemini-3-pro-image": {
       const parts: Json[] = refs.slice(0, 8).map(value => { const img = imageData(value); return { inlineData: { mimeType: img.mimeType, data: img.bytesBase64Encoded } }; });
