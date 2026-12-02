@@ -103,7 +103,7 @@ export async function generate(opts: GenerateOptions): Promise<Dispatched> {
     prompt,
     model: opts.model,
     providerModel: route.providerModel,
-    image: opts.image ?? references?.[0],
+    image: provider.id === "comfy" ? opts.image : opts.image ?? references?.[0],
     endImage: opts.endImage,
     negativePrompt: opts.negativePrompt,
     references,
