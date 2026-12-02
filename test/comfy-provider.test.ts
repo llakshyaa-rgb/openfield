@@ -1,0 +1,61 @@
+import { describe, expect, it } from "vitest";
+import { buildComfyInput } from "../src/providers/comfy.js";
+
+describe("Comfy Router request mapping", () => {
+  it("builds Seedance multi-modal content with both keyframes", () => {
+    const input = buildComfyInput({
+      prompt: "A cinematic reveal",
+      model: "seedance-2.5",
+      providerModel: "byteplus/dreamina-seedance-2-5-260628",
+      image: "https://example.com/first.png",
+      endImage: "https://example.com/last.png",
+      durationSec: 8,
+      aspectRatio: "16:9",
+      withAudio: true,
+    });
+    expect(input.content).toHaveLength(3);
+    expect(input.content[1].role).toBe("first_frame");
+    expect(input.content[2].role).toBe("last_frame");
+    expect(input.generate_audio).toBe(true);
+  });
+
+  it("maps Veo references and negative prompt into its native schema", () => {
+    const input = buildComfyInput({
+      prompt: "A wide cinematic shot",
+      model: "veo-3.1-comfy",
+      providerModel: "veo/veo-3.1-generate-001",
+      references: ["data:image/png;base64,Zm9v"],
+      negativePrompt: "subtitles",
+      durationSec: 6,
+      aspectRatio: "16:9",
+      resolution: "1080p",
+    });
+    expect(input.instances).toHaveLength(1);
+    expect(input.instances[0].referenceImages).toHaveLength(1);
+    expect(input.parameters.negativePrompt).toBe("subtitles");
+  });
+
+  it("maps Wan first and last frames plus references", () => {
+    const input = buildComfyInput({
+      prompt: "A continuous action",
+      model: "wan-3.0-comfy",
+      providerModel: "wan/wan3.0-video",
+      image: "https://example.com/start.png",
+      endImage: "https://example.com/end.png",
+      references: ["https://example.com/character.png"],
+      durationSec: 10,
+      aspectRatio: "9:16",
+      resolution: "720p",
+    });
+    expect(input.input.media).toHaveLength(3);
+    expect(input.parameters.ratio).toBe("adaptive");
+  });
+
+  it("rejects unsupported Comfy Router models instead of guessing their schema", () => {
+    expect(() => buildComfyInput({
+      prompt: "test",
+      model: "unknown",
+      providerModel: "provider/unknown",
+    })).toThrow(/Unsupported Comfy Router model schema/);
+  });
+});
