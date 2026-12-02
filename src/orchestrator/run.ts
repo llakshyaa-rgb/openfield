@@ -47,6 +47,7 @@ export async function runStoryboard(
         character: opts.character,
         durationSec: s.durationSec,
         negativePrompt: s.negativePrompt,
+        withAudio: Boolean(s.audioNotes),
       });
       provider = prov;
       if (job.status === "failed") {
