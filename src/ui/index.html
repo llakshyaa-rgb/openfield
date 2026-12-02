@@ -298,7 +298,7 @@
               ${pill("loc", "⌖", "Location", ST.location ? (LOCATIONS.find((l) => l.id === ST.location)?.name || "—") : "Any", !!ST.location)}
             </div>
             <div class="prompt-wrap">
-              <textarea id="prompt" placeholder="Describe your scene — use @ to add a character">${ST._seed || ""}</textarea>
+              <textarea id="prompt" placeholder="Describe your scene — use @ to add a character">${ST._seed || ""}</textarea><textarea id="negative-prompt" placeholder="Avoid (optional): unwanted text, flicker, warped hands…" style="min-height:42px;max-width:100%;font-size:12px"></textarea>
               <div class="mentions hidden" id="mentions"></div>
               <button class="genbtn" id="gen"><span class="tri"></span> Generate</button>
               <div class="prompt-tools"><button class="btn" id="enhance">Enhance prompt</button><button class="btn" id="addframe">First frame</button><input id="framefile" type="file" accept="image/png,image/jpeg,image/webp" hidden /><button class="btn" id="addendframe">Last frame</button><input id="endframefile" type="file" accept="image/png,image/jpeg,image/webp" hidden /><span class="file-name" id="frame-name">${ST.startFrame ? "Start frame attached" : "No start frame"}</span><span class="hint" id="enhance-state">AI prompt refinement uses your configured LLM.</span></div>
@@ -414,7 +414,7 @@
         const hero = $("#hero");
         hero.innerHTML = `<div class="hero-grid"></div><span class="hero-tag">rolling…</span><div class="ph"><div class="big" style="color:var(--amber)">◉ generating ${ST.batch} shot${ST.batch > 1 ? "s" : ""}</div></div>`;
         for (let i = 0; i < ST.batch; i++) {
-          const body = { subject: prompt, presets, cinema, image: ST.startFrame || undefined, endImage: ST.endFrame || undefined, character: ST.character || undefined, location: ST.location || undefined, model, aspectRatio: ST.aspect, resolution: ST.res, durationSec: ST.dur, withAudio: ST.audio };
+          const body = { subject: prompt, presets, cinema, negativePrompt: $("#negative-prompt")?.value.trim() || undefined, image: ST.startFrame || undefined, endImage: ST.mode === "video" ? ST.endFrame || undefined : undefined, character: ST.character || undefined, location: ST.location || undefined, model, aspectRatio: ST.aspect, resolution: ST.res, durationSec: ST.dur, withAudio: ST.audio };
           const r = await api.post("/api/generate", body);
           const item = { prompt, model, ts: Date.now(), status: r.error ? "failed" : "queued", error: r.error, provider: r.provider, job: r.job?.id };
           GAL.unshift(item);
