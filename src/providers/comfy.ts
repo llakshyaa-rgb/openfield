@@ -44,9 +44,9 @@ export function buildComfyInput(params: GenerateParams): Json {
     }
     case "kling/kling-v3-omni": {
       const image_list: Json[] = [];
-      if (start) image_list.push({ image_url: start, type: "first_frame" });
-      if (end) image_list.push({ image_url: end, type: "end_frame" });
-      if (!start && refs.length) for (const url of refs.slice(0, 4)) image_list.push({ image_url: url });
+      if (start) image_list.push({ image_url: imageData(start).bytesBase64Encoded, type: "first_frame" });
+      if (end && start) image_list.push({ image_url: imageData(end).bytesBase64Encoded, type: "end_frame" });
+      if (!start && refs.length) for (const url of refs.slice(0, 4)) image_list.push({ image_url: imageData(url).bytesBase64Encoded });
       return compact({ prompt: params.prompt, duration: String(duration), mode: resolution === "720p" ? "std" : "pro", aspect_ratio: start ? undefined : ratio, sound: audio ? "on" : "off", image_list: image_list.length ? image_list : undefined });
     }
     case "veo/veo-3.1-generate-001": {
@@ -110,6 +110,47 @@ function configure(): void {
   comfy.config({ credentials: key });
 }
 
+type RouterHandle = ReturnType<typeof comfy.models.handle>;
+const jobs = new Map<string, Job>();
+const monitors = new Map<string, Promise<void>>();
+
+async function monitor(jobId: string, handle: RouterHandle): Promise<void> {
+  try {
+    for await (const update of handle.events({ timeoutMs: null })) {
+      const current = jobs.get(jobId);
+      if (!current || current.status === "failed" || current.status === "succeeded") return;
+      if (update.completed) {
+        jobs.set(jobId, { ...current, status: "running", raw: update });
+        break;
+      }
+      jobs.set(jobId, { ...current, status: statusOf(update.status), raw: update });
+    }
+    const result = await handle.get({ timeoutMs: null });
+    if (result.kind !== "json") {
+      jobs.set(jobId, { id: jobId, status: "failed", error: "Comfy Router returned binary output; this adapter currently supports URL-based media results only.", raw: result });
+      return;
+    }
+    const output = collectUrls(result.data);
+    if (!output.length) {
+      jobs.set(jobId, { id: jobId, status: "failed", error: "Comfy Router completed but returned no downloadable media URL.", raw: result.data });
+      return;
+    }
+    jobs.set(jobId, { id: jobId, status: "succeeded", output, raw: result.data });
+  } catch (error) {
+    jobs.set(jobId, { id: jobId, status: "failed", error: error instanceof Error ? error.message : String(error), raw: error });
+  } finally {
+    monitors.delete(jobId);
+  }
+}
+
+function attach(jobId: string, model: string, requestId: string): void {
+  if (monitors.has(jobId)) return;
+  configure();
+  const handle = comfy.models.handle(model, requestId);
+  const task = monitor(jobId, handle);
+  monitors.set(jobId, task);
+}
+
 export const comfyRouter: Provider = {
   id: "comfy",
   keyEnv: "COMFY_API_KEY",
@@ -119,28 +160,27 @@ export const comfyRouter: Provider = {
     try {
       configure();
       const handle = await comfy.models.submit(params.providerModel, buildComfyInput(params));
-      return { id: `${params.providerModel}::${handle.requestId}`, status: "queued", raw: { requestId: handle.requestId, model: params.providerModel } };
+      const id = params.providerModel + "::" + handle.requestId;
+      const initial: Job = { id, status: "queued", raw: { requestId: handle.requestId, model: params.providerModel } };
+      jobs.set(id, initial);
+      const task = monitor(id, handle);
+      monitors.set(id, task);
+      return initial;
     } catch (error) {
       return { id: "", status: "failed", error: error instanceof Error ? error.message : String(error), raw: error };
     }
   },
 
   async get(jobId: string): Promise<Job> {
+    const current = jobs.get(jobId);
+    if (current) return current;
+    const separator = jobId.lastIndexOf("::");
+    if (separator <= 0) return { id: jobId, status: "failed", error: "Invalid Comfy Router job id." };
+    const model = jobId.slice(0, separator);
+    const requestId = jobId.slice(separator + 2);
     try {
-      configure();
-      const separator = jobId.lastIndexOf("::");
-      if (separator <= 0) return { id: jobId, status: "failed", error: "Invalid Comfy Router job id." };
-      const model = jobId.slice(0, separator);
-      const requestId = jobId.slice(separator + 2);
-      const handle = comfy.models.handle(model, requestId);
-      const update = await handle.status();
-      if (!update.completed) return { id: jobId, status: statusOf(update.status), raw: update };
-      if (update.errorType) return { id: jobId, status: "failed", error: String(update.errorType), raw: update };
-      const result = await handle.get();
-      if (result.kind !== "json") return { id: jobId, status: "failed", error: "Comfy Router returned binary output; this provider adapter currently expects URL-based media results.", raw: result };
-      const output = collectUrls(result.data);
-      if (!output.length) return { id: jobId, status: "failed", error: "Comfy Router completed but returned no downloadable media URL.", raw: result.data };
-      return { id: jobId, status: "succeeded", output, raw: result.data };
+      attach(jobId, model, requestId);
+      return { id: jobId, status: "queued", raw: { requestId, model, resumed: true } };
     } catch (error) {
       return { id: jobId, status: "failed", error: error instanceof Error ? error.message : String(error), raw: error };
     }
