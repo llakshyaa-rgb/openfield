@@ -54,7 +54,10 @@ export async function runStoryboard(
         shots.push({ index: i, subject: s.subject, presets: s.presets, status: "failed", error: job.error, quality });
         continue;
       }
-      if (opts.wait !== false) {
+      if (job.status === "succeeded") {
+        shots.push({ index: i, subject: s.subject, presets: s.presets, status: "succeeded", output: job.output, quality });
+        log(`  succeeded${job.output?.[0] ? " " + job.output[0] : ""}`);
+      } else if (opts.wait !== false) {
         const done = await waitFor(prov, job.id);
         shots.push({
           index: i,
