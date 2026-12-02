@@ -43,8 +43,8 @@ export const CATALOG: ModelEntry[] = [
   },
   {
     id: "ltx-2.5-pro-comfy",
-    label: "LTX 2.5 Pro (Comfy Router)",
-    kind: "both",
+    label: "LTX 2.5 Pro (Comfy Router, text-to-video)",
+    kind: "t2v",
     routes: [{ provider: "comfy", providerModel: "ltx/ltx-2-5-pro" }],
   },
   {
