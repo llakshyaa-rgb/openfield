@@ -70,6 +70,7 @@ function videoDuration(providerModel: string, value: number): number {
     "byteplus/dreamina-seedance-2-5-260628": [5, 8, 10, 15],
     "kling/kling-v3-omni": [5, 10, 15],
     "veo/veo-3.1-generate-001": [4, 6, 8],
+    "veo/veo-3.1-fast-generate-001": [4, 6, 8],
     "wan/wan3.0-video": [5, 10, 15, 30],
     "ltx/ltx-2-5-pro": [4, 6, 8, 10],
     "minimax/minimax-h3": [5, 10, 15],
@@ -87,7 +88,6 @@ function videoResolution(providerModel: string, value: string): string {
   if (providerModel === "ltx/ltx-2-5-pro") return lower === "4k" ? "1080p" : lower;
   if (providerModel === "kling/kling-v3-omni") return lower === "4k" ? "1080p" : lower;
   if (providerModel === "veo/veo-3.1-generate-001" || providerModel === "veo/veo-3.1-fast-generate-001") return lower === "4k" ? "1080p" : lower;
-  if (providerModel === "wan/wan3.0-video") return lower === "4k" ? "1080P" : lower.toUpperCase();
   if (providerModel === "bfl/flux-3-video") return lower === "720p" ? "hd" : "fhd";
   return value;
 }
