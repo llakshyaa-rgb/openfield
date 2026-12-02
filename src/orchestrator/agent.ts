@@ -13,6 +13,7 @@ import { CATALOG } from "../providers/catalog.js";
 import { listCharacters } from "../soul.js";
 import { listLocations } from "../locations.js";
 import { StoryboardSchema, sanitize, type Storyboard } from "./plan.js";
+import { reviewStoryboard } from "../director/production.js";
 
 export interface AgentState {
   title: string;
@@ -91,6 +92,14 @@ export const TOOLS: ToolDef[] = [
   {
     type: "function",
     function: {
+      name: "review_storyboard",
+      description: "Run the production quality gate on every planned shot. Call after all shots are added and repair issues before finalize.",
+      parameters: { type: "object", properties: {}, required: [] },
+    },
+  },
+  {
+    type: "function",
+    function: {
       name: "finalize",
       description: "Finish — call once the shot list is complete.",
       parameters: { type: "object", properties: {}, required: [] },
@@ -131,6 +140,10 @@ export function runToolCall(name: string, args: any, state: AgentState): string 
       state.shots.push({ subject: String(args?.subject ?? ""), presets, cinema, durationSec: args?.durationSec, narration: args?.narration, negativePrompt: args?.negativePrompt, continuity: args?.continuity, audioNotes: args?.audioNotes });
       return `shot ${state.shots.length} added`;
     }
+    case "review_storyboard": {
+      const result = reviewStoryboard(state.shots.map((shot) => ({ subject: shot.subject, presets: shot.presets, cinema: shot.cinema, durationSec: shot.durationSec, continuity: shot.continuity, transition: shot.cinema?.transition })));
+      return JSON.stringify({ score: result.score, passed: result.passed, issues: result.issues, shotIssues: result.shotResults.map((shot, index) => ({ shot: index + 1, issues: shot.issues })) });
+    }
     case "finalize":
       state.done = true;
       return "finalized";
@@ -145,7 +158,7 @@ function systemPrompt(): string {
   return [
     "You are the openfield Director, an expert AI filmmaker.",
     "Turn the user's brief into a well-directed film sequence with emotional arc, continuity, pacing and model-aware sound design.",
-    "Workflow: call set_project first (pick a title and one model), then for each shot call add_shot with a concrete subject, fitting preset ids, cinema controls, continuity state, negative prompt and sound notes. Call finalize when done.",
+    "Workflow: call set_project first (pick a title and one model), then for each shot call add_shot with a concrete subject, fitting preset ids, cinema controls, continuity state, negative prompt and sound notes. Before finalize, call review_storyboard; repair missing direction, continuity and transitions, review again, then finalize.",
     `Use search_presets to discover ids — preset categories: ${cats}. Use list_cinema for camera option ids. Use list_characters if the brief needs a recurring person.`,
     `Available models: ${models}. Keep shots to a focused sequence (3-6 unless asked otherwise). Only use ids returned by the tools.`,
   ].join("\n");
