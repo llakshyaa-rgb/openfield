@@ -266,7 +266,7 @@
 
       // Studio state (prompt-first generation bar)
       const ST = { genre: "", style: "", cam: {}, motion: "", character: "", location: "", mode: "video", model: "seedance-2.0", aspect: "16:9", res: "1080p", dur: 8, batch: 1, audio: false, startFrame: "", endFrame: "", refs: [] };
-      let GAL = [];
+      let GAL = (() => { try { return JSON.parse(localStorage.getItem("openfield.generation-history") || "[]").slice(0, 50); } catch { return []; } })();
       const labelOf = (group, id) => (CINEMA[group] || []).find((o) => o.id === id)?.label;
       const styleLabel = (id) => PRESETS.find((p) => p.id === id)?.label;
 
@@ -447,7 +447,7 @@
         renderGallery();
       }
       async function pollInto(item) {
-        for (let n = 0; n < 60; n++) {
+        for (let n = 0; n < 600; n++) {
           await new Promise((r) => setTimeout(r, 3000));
           const s = await api.get(`/api/status?provider=${encodeURIComponent(item.provider)}&job=${encodeURIComponent(item.job)}`).catch(() => null);
           if (!s) continue;
@@ -460,11 +460,13 @@
       function renderGallery() {
         const g = $("#gallery"); if (!g) return;
         if (!GAL.length) { g.innerHTML = ""; return; }
-        g.innerHTML = `<h3>This session · ${GAL.length} generation${GAL.length > 1 ? "s" : ""}</h3><div class="gcards">${GAL.map((it) => `
+        GAL = GAL.slice(0, 50);
+        try { localStorage.setItem("openfield.generation-history", JSON.stringify(GAL)); } catch { /* browser storage may be unavailable or full */ }
+        g.innerHTML = `<h3>Generation history · ${GAL.length} saved</h3><div class="gcards">${GAL.map((it) => `
           <div class="gcard">
             <div class="top"><span class="pill ${it.status === "succeeded" ? "ok" : it.status === "failed" ? "err" : ""}">${it.status}</span><span class="mono" style="font-size:11px;color:var(--dim)">${it.model}</span></div>
             <p>${it.prompt.slice(0, 120)}${it.prompt.length > 120 ? "…" : ""}</p>
-            ${it.output?.length ? it.output.map((u) => `<div class="meta">${it.mode === "image" ? `<img src="${u}" alt="Generated image" style="width:100%;max-height:260px;object-fit:contain;border-radius:8px" />` : `<video src="${u}" controls playsinline style="width:100%;max-height:260px;border-radius:8px"></video>`}<a href="${u}" target="_blank">Open output</a></div>`).join("") : it.error ? `<div class="meta" style="color:var(--err)">${it.error}</div>` : `<div class="meta">${it.provider ? "job " + it.job : ""}</div>`}
+            ${it.output?.length ? it.output.map((u) => `<div class="meta">${it.mode === "image" ? `<img src="${u}" alt="Generated image" style="width:100%;max-height:260px;object-fit:contain;border-radius:8px" />` : `<video src="${u}" controls playsinline style="width:100%;max-height:260px;border-radius:8px"></video>`}<a href="${u}" target="_blank" rel="noopener">Open output</a> · <a href="${u}" download>Save</a></div>`).join("") : it.error ? `<div class="meta" style="color:var(--err)">${it.error}</div>` : `<div class="meta">${it.provider ? "job " + it.job : ""}</div>`}
           </div>`).join("")}</div>`;
       }
 
