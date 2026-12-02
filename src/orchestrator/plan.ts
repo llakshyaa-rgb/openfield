@@ -82,7 +82,7 @@ const storyboardTool: ToolDef = {
 
 function systemPrompt(character?: string): string {
   const presetIds = PRESETS.map((p) => `${p.id}(${p.category})`).join(", ");
-  const modelIds = CATALOG.map((m) => m.id).join(", ");
+  const modelIds = CATALOG.filter((m) => ["t2v", "i2v", "both"].includes(m.kind)).map((m) => m.id).join(", ");
   return [
     "You are a director planning a short AI-generated video.",
     "Break the brief into a tight sequence of shots. Each shot has a concrete subject and 1-3 stacked presets that fit the mood.",
@@ -103,8 +103,8 @@ function systemPrompt(character?: string): string {
 /** Validate preset/model ids against the catalog, dropping unknowns. */
 export function sanitize(sb: Storyboard): Storyboard {
   const presetSet = new Set(PRESETS.map((p) => p.id));
-  const modelSet = new Set(CATALOG.map((m) => m.id));
-  const model = modelSet.has(sb.model) ? sb.model : CATALOG[0].id;
+  const modelSet = new Set(CATALOG.filter((m) => ["t2v", "i2v", "both"].includes(m.kind)).map((m) => m.id));
+  const model = modelSet.has(sb.model) ? sb.model : CATALOG.find((entry) => ["t2v", "i2v", "both"].includes(entry.kind))?.id ?? "seedance-2.0";
   const shots = sb.shots.map((s) => ({
     ...s,
     presets: s.presets.filter((p) => presetSet.has(p)),
