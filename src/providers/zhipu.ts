@@ -35,10 +35,11 @@ export const zhipu: Provider = {
     const size = ratio === "9:16" ? "720x1280" : ratio === "1:1" ? "1024x1024" : "1280x720";
     const body: Record<string, unknown> = {
       model: "cogvideox-flash",
-      prompt: params.prompt,
+      prompt: params.prompt.trim().slice(0, 512),
       size,
       fps: 30,
-      duration: Math.min(10, Math.max(5, Math.round(params.durationSec ?? 5))),
+      duration: (params.durationSec ?? 5) >= 8 ? 10 : 5,
+      quality: "speed",
     };
     if (params.image) body.image_url = params.image;
 
