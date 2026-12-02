@@ -51,6 +51,18 @@ describe("Comfy Router request mapping", () => {
     expect(input.parameters.ratio).toBe("adaptive");
   });
 
+  it("maps FLUX image generation requests", () => {
+    const input = buildComfyInput({ prompt: "A character turnaround", model: "flux-3-image-comfy", providerModel: "bfl/flux-3-image", aspectRatio: "3:4", resolution: "2k" });
+    expect(input.prompt).toBe("A character turnaround");
+    expect(input.aspect_ratio).toBe("3:4");
+  });
+
+  it("maps Nano Banana image editing with image references", () => {
+    const input = buildComfyInput({ prompt: "Keep the same face", model: "nano-banana-2.1-comfy", providerModel: "vertexai/gemini-nano-banana-2.1", references: ["data:image/png;base64,Zm9v"] });
+    expect(input.contents[0].parts[0].inlineData.mimeType).toBe("image/png");
+    expect(input.contents[0].parts[1].text).toBe("Keep the same face");
+  });
+
   it("rejects unsupported Comfy Router models instead of guessing their schema", () => {
     expect(() => buildComfyInput({
       prompt: "test",
