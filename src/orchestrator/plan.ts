@@ -7,6 +7,7 @@ import { z } from "zod";
 import { chat, type ToolDef } from "./llm.js";
 import { PRESETS } from "../presets/index.js";
 import { CATALOG } from "../providers/catalog.js";
+import { DIRECTOR_ENHANCEMENTS } from "../director/production.js";
 
 export const ShotSchema = z.object({
   subject: z.string(),
@@ -45,6 +46,21 @@ const storyboardTool: ToolDef = {
                 items: { type: "string" },
                 description: "preset ids to stack (from the allowed list)",
               },
+              cinema: {
+                type: "object",
+                description: "Optional shot-level creative controls. Use concise strings and omit irrelevant controls.",
+                properties: {
+                  shotSize: { type: "string" },
+                  angle: { type: "string" },
+                  lens: { type: "string" },
+                  depthOfField: { type: "string" },
+                  lighting: { type: "string" },
+                  composition: { type: "string" },
+                  movement: { type: "string" },
+                  transition: { type: "string" }
+                },
+                additionalProperties: { type: "string" }
+              },
               durationSec: { type: "number" },
               narration: { type: "string", description: "optional voiceover line" },
             },
@@ -63,6 +79,8 @@ function systemPrompt(character?: string): string {
   return [
     "You are a director planning a short AI-generated video.",
     "Break the brief into a tight sequence of shots. Each shot has a concrete subject and 1-3 stacked presets that fit the mood.",
+    DIRECTOR_ENHANCEMENTS,
+    "Fill optional cinema controls when useful: shotSize, angle, lens, depthOfField, lighting, composition, movement and transition. Never stack physically contradictory camera moves.",
     character
       ? `Every shot features the same character "${character}" — keep the subject consistent with them.`
       : "",
