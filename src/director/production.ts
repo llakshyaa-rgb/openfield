@@ -19,6 +19,8 @@ export interface ShotQualityInput {
   presets?: string[];
   cinema?: Record<string, string>;
   durationSec?: number;
+  continuity?: string;
+  transition?: string;
 }
 export interface ShotQualityResult { score: number; passed: boolean; issues: string[]; }
 
