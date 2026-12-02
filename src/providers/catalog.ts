@@ -3,7 +3,7 @@
 // this is where "hella options" lives.
 
 export interface Route {
-  provider: "fal" | "replicate" | "custom" | "comfy" | "agnes";
+  provider: "fal" | "replicate" | "custom" | "comfy" | "agnes" | "zhipu";
   providerModel: string;
 }
 
@@ -22,6 +22,12 @@ export const CATALOG: ModelEntry[] = [
     label: "Agnes Video 2.5 Flash (720p)",
     kind: "t2v",
     routes: [{ provider: "agnes", providerModel: "agnes-video-2.5-flash" }],
+  },
+  {
+    id: "cogvideox-flash",
+    label: "Zhipu CogVideoX-Flash (Free API)",
+    kind: "both",
+    routes: [{ provider: "zhipu", providerModel: "cogvideox-flash" }],
   },
   { id: "flux-3-image-comfy", label: "FLUX 3 Image (Comfy Router)", kind: "image", routes: [{ provider: "comfy", providerModel: "bfl/flux-3-image" }] },
   { id: "nano-banana-2.1-comfy", label: "Nano Banana 2.1 (Comfy Router)", kind: "image", routes: [{ provider: "comfy", providerModel: "vertexai/gemini-nano-banana-2.1" }] },
