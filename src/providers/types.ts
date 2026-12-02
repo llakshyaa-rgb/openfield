@@ -14,6 +14,7 @@ export interface GenerateParams {
   image?: string;
   /** Optional final frame for first/last-frame video models. */
   endImage?: string;
+  negativePrompt?: string;
   /** Character reference images (Soul ID). Providers use as subject reference. */
   references?: string[];
   /** Audio url (lipsync / speak). */
