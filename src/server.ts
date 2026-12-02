@@ -70,6 +70,13 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL): Promise
       const { llmStatus } = await import("./orchestrator/index.js");
       return json(res, 200, llmStatus()), true;
     }
+    if (req.method === "POST" && p === "/api/enhance") {
+      const b = await readBody(req);
+      const { llmConfigured } = await import("./orchestrator/index.js");
+      if (!llmConfigured()) return json(res, 400, { error: "Configure an OpenField LLM backend first." }), true;
+      const { enhancePrompt } = await import("./orchestrator/enhance.js");
+      return json(res, 200, { prompt: await enhancePrompt(String(b.prompt ?? ""), b.kind === "image" ? "image" : "video") }), true;
+    }
 
     // --- Assembly & export ---
     if (p.startsWith("/api/assemble") || p.startsWith("/api/export")) {
