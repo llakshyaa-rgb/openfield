@@ -69,7 +69,8 @@ subject + presets ──▶ compose() ──▶ router ──▶ provider adapte
    + Director                        key)                            Veo/Wan/...)
 ```
 
-- **Providers** ([`src/providers/`](src/providers/)) — `fal`, `replicate`, `custom` (self-host). Each reads its own key; openfield never proxies it.
+- **Providers** ([`src/providers/`](src/providers/)) — `fal`, `replicate`, `custom` (self-host), and Comfy Router via the official Comfy SDK. Each reads its own key; OpenField never proxies it.
+- **Comfy Router models** — Seedance 2.5, Kling 3 Omni, Veo 3.1, Wan 3.0, LTX 2.5 Pro and MiniMax H3. Set `COMFY_API_KEY` in `.env` to enable these routes. Model access, pricing and availability are controlled by Comfy.
 - **Catalog** ([`src/providers/catalog.ts`](src/providers/catalog.ts)) — model id ➜ multiple provider routes; first configured key wins.
 - **Presets** ([`src/presets/`](src/presets/)) — 47+ camera / lens / lighting / style / vfx fragments. Stackable, model-agnostic.
 - **Soul ID** ([`src/soul.ts`](src/soul.ts)) — character store + reference threading. [docs](docs/soul-id.md).
@@ -91,7 +92,8 @@ subject + presets ──▶ compose() ──▶ router ──▶ provider adapte
 - [x] Director: the **real Nous Hermes 3** in a multi-tool agent loop ([docs](docs/orchestrator.md))
 - [x] MCP server
 - [x] Cross-platform app (local web + Electron for mac/win)
-- [ ] More provider adapters (direct Volcengine, ComfyUI recipes)
+- [x] Comfy Router provider adapter with model-specific schemas, reference/keyframe inputs and SDK queue monitoring
+- [ ] Direct Volcengine and local ComfyUI workflow provider
 
 ## Contributing
 
