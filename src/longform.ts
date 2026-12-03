@@ -52,7 +52,10 @@ async function assemble(urls: string[], aspect: string): Promise<string> {
       scenes: urls.map((src, index) => ({
         comment: `OpenField shot ${index + 1}`,
         duration: 12,
-        elements: [{ type: "video", src, duration: 12, loop: 2, resize: "cover", position: "center-center" }],
+        elements: [
+          { type: "video", src, start: 0, duration: 6, resize: "cover", position: "center-center" },
+          { type: "video", src, start: 6, duration: 6, resize: "cover", position: "center-center" },
+        ],
       })),
     }),
     signal: AbortSignal.timeout(60_000),
