@@ -7,6 +7,8 @@ import { z } from "zod";
 import { chat, type ToolDef } from "./llm.js";
 import { PRESETS } from "../presets/index.js";
 import { CATALOG } from "../providers/catalog.js";
+import { DIRECTOR_ENHANCEMENTS } from "../director/production.js";
+import { applyProductionBlueprint } from "../director/blueprint.js";
 
 export const ShotSchema = z.object({
   subject: z.string(),
@@ -14,6 +16,9 @@ export const ShotSchema = z.object({
   cinema: z.record(z.string()).optional(),
   durationSec: z.number().optional(),
   narration: z.string().optional(),
+  negativePrompt: z.string().optional(),
+  continuity: z.string().optional(),
+  audioNotes: z.string().optional(),
 });
 export type Shot = z.infer<typeof ShotSchema>;
 
@@ -45,8 +50,26 @@ const storyboardTool: ToolDef = {
                 items: { type: "string" },
                 description: "preset ids to stack (from the allowed list)",
               },
+              cinema: {
+                type: "object",
+                description: "Optional shot-level creative controls. Use concise strings and omit irrelevant controls.",
+                properties: {
+                  shotSize: { type: "string" },
+                  angle: { type: "string" },
+                  lens: { type: "string" },
+                  depthOfField: { type: "string" },
+                  lighting: { type: "string" },
+                  composition: { type: "string" },
+                  movement: { type: "string" },
+                  transition: { type: "string" }
+                },
+                additionalProperties: { type: "string" }
+              },
               durationSec: { type: "number" },
               narration: { type: "string", description: "optional voiceover line" },
+              negativePrompt: { type: "string" },
+              continuity: { type: "string", description: "state inherited from previous shot: wardrobe, props, position, action and lighting" },
+              audioNotes: { type: "string", description: "dialogue, ambience and foley notes" },
             },
             required: ["subject", "presets"],
           },
@@ -59,10 +82,13 @@ const storyboardTool: ToolDef = {
 
 function systemPrompt(character?: string): string {
   const presetIds = PRESETS.map((p) => `${p.id}(${p.category})`).join(", ");
-  const modelIds = CATALOG.map((m) => m.id).join(", ");
+  const modelIds = CATALOG.filter((m) => ["t2v", "i2v", "both"].includes(m.kind)).map((m) => m.id).join(", ");
   return [
     "You are a director planning a short AI-generated video.",
     "Break the brief into a tight sequence of shots. Each shot has a concrete subject and 1-3 stacked presets that fit the mood.",
+    DIRECTOR_ENHANCEMENTS,
+    "For every shot, describe continuity state to carry into the next shot. Plan a coherent emotional/action pacing curve. Add negativePrompt and audioNotes only when useful.",
+    "Fill optional cinema controls when useful: shotSize, angle, lens, depthOfField, lighting, composition, movement and transition. Never stack physically contradictory camera moves.",
     character
       ? `Every shot features the same character "${character}" — keep the subject consistent with them.`
       : "",
@@ -77,13 +103,13 @@ function systemPrompt(character?: string): string {
 /** Validate preset/model ids against the catalog, dropping unknowns. */
 export function sanitize(sb: Storyboard): Storyboard {
   const presetSet = new Set(PRESETS.map((p) => p.id));
-  const modelSet = new Set(CATALOG.map((m) => m.id));
-  const model = modelSet.has(sb.model) ? sb.model : CATALOG[0].id;
+  const modelSet = new Set(CATALOG.filter((m) => ["t2v", "i2v", "both"].includes(m.kind)).map((m) => m.id));
+  const model = modelSet.has(sb.model) ? sb.model : CATALOG.find((entry) => ["t2v", "i2v", "both"].includes(entry.kind))?.id ?? "seedance-2.0";
   const shots = sb.shots.map((s) => ({
     ...s,
     presets: s.presets.filter((p) => presetSet.has(p)),
   }));
-  return { ...sb, model, shots };
+  return applyProductionBlueprint({ ...sb, model, shots });
 }
 
 export async function planStoryboard(brief: string, character?: string): Promise<Storyboard> {

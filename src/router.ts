@@ -5,6 +5,9 @@ import type { Job, Provider } from "./providers/types.js";
 import { fal } from "./providers/fal.js";
 import { replicate } from "./providers/replicate.js";
 import { custom } from "./providers/custom.js";
+import { comfyRouter } from "./providers/comfy.js";
+import { agnes } from "./providers/agnes.js";
+import { zhipu } from "./providers/zhipu.js";
 import { compose, type ComposeInput } from "./compose.js";
 import { getCharacter, identityPhrase } from "./soul.js";
 import { getLocation, locationPhrase } from "./locations.js";
@@ -15,6 +18,9 @@ const PROVIDERS: Record<string, Provider> = {
   fal,
   replicate,
   custom,
+  comfy: comfyRouter,
+  agnes,
+  zhipu,
 };
 
 export function providerFor(route: Route): Provider {
@@ -34,6 +40,8 @@ export function pickRoute(modelId: string): Route | null {
 export interface GenerateOptions extends ComposeInput {
   model: string;
   image?: string;
+  endImage?: string;
+  negativePrompt?: string;
   audio?: string;
   video?: string;
   withAudio?: boolean;
@@ -99,7 +107,9 @@ export async function generate(opts: GenerateOptions): Promise<Dispatched> {
     prompt,
     model: opts.model,
     providerModel: route.providerModel,
-    image: opts.image ?? references?.[0],
+    image: provider.id === "comfy" ? opts.image : opts.image ?? references?.[0],
+    endImage: opts.endImage,
+    negativePrompt: opts.negativePrompt,
     references,
     audio: opts.audio,
     video: opts.video,

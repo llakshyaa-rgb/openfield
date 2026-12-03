@@ -3,7 +3,7 @@
 // no bundler. Powers both `openfield ui` and the Electron shell.
 
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
-import { readFile } from "node:fs/promises";
+import { readFile, writeFile, chmod } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
@@ -23,6 +23,23 @@ import { listLocations, getLocation, upsertLocation, removeLocation, locationPhr
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const UI_DIR = join(HERE, "ui");
+const KEY_FILE = join(process.cwd(), ".openfield-secrets.json");
+const KEY_FIELDS = ["AGNES_API_KEY", "ZHIPU_API_KEY", "NOVAI_API_KEY", "JSON2VIDEO_API_KEY", "FAL_KEY", "REPLICATE_API_TOKEN", "COMFY_API_KEY", "OPENFIELD_CUSTOM_URL", "OPENFIELD_CUSTOM_KEY", "OPENROUTER_API_KEY"];
+async function loadLocalKeys() {
+  try { const saved = JSON.parse(await readFile(KEY_FILE, "utf8")) as Record<string, string>;
+    for (const name of KEY_FIELDS) if (typeof saved[name] === "string" && saved[name]) process.env[name] = saved[name];
+  } catch { /* no local keys saved yet */ }
+}
+async function saveLocalKeys(values: Record<string, string>, clear: string[] = []) {
+  let saved: Record<string, string> = {};
+  try { saved = JSON.parse(await readFile(KEY_FILE, "utf8")); } catch { /* first save */ }
+  for (const name of KEY_FIELDS) {
+    if (clear.includes(name)) { delete saved[name]; delete process.env[name]; }
+    else if (typeof values[name] === "string" && values[name].trim()) { saved[name] = values[name].trim(); process.env[name] = values[name].trim(); }
+  }
+  await writeFile(KEY_FILE, JSON.stringify(saved, null, 2), { mode: 0o600 });
+  await chmod(KEY_FILE, 0o600);
+}
 
 function json(res: ServerResponse, code: number, body: unknown) {
   const s = JSON.stringify(body);
@@ -63,12 +80,29 @@ async function serveStatic(res: ServerResponse, path: string) {
 async function api(req: IncomingMessage, res: ServerResponse, url: URL): Promise<boolean> {
   const p = url.pathname;
   try {
+    if (req.method === "GET" && p === "/api/settings/keys") {
+      return json(res, 200, { keys: Object.fromEntries(KEY_FIELDS.map((name) => [name, Boolean(process.env[name]?.trim())])) }), true;
+    }
+    if (req.method === "POST" && p === "/api/settings/keys") {
+      const b = await readBody(req);
+      const values = b.values && typeof b.values === "object" ? b.values : {};
+      const clear = Array.isArray(b.clear) ? b.clear.filter((name: unknown) => typeof name === "string" && KEY_FIELDS.includes(name)) : [];
+      await saveLocalKeys(values, clear);
+      return json(res, 200, { saved: true, keys: Object.fromEntries(KEY_FIELDS.map((name) => [name, Boolean(process.env[name]?.trim())])) }), true;
+    }
     if (req.method === "GET" && p === "/api/presets") return json(res, 200, PRESETS), true;
     if (req.method === "GET" && p === "/api/cinema") return json(res, 200, CINEMA_GROUPS), true;
     if (req.method === "GET" && p === "/api/recipes") return json(res, 200, RECIPES), true;
     if (req.method === "GET" && p === "/api/llm") {
       const { llmStatus } = await import("./orchestrator/index.js");
       return json(res, 200, llmStatus()), true;
+    }
+    if (req.method === "POST" && p === "/api/enhance") {
+      const b = await readBody(req);
+      const { llmConfigured } = await import("./orchestrator/index.js");
+      if (!llmConfigured()) return json(res, 400, { error: "Configure an OpenField LLM backend first." }), true;
+      const { enhancePrompt } = await import("./orchestrator/enhance.js");
+      return json(res, 200, { prompt: await enhancePrompt(String(b.prompt ?? ""), b.kind === "image" ? "image" : "video") }), true;
     }
 
     // --- Assembly & export ---
@@ -205,6 +239,15 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL): Promise
       return json(res, 200, { removed: removeCharacter(url.searchParams.get("id") ?? "") }), true;
     }
 
+    if (req.method === "POST" && p === "/api/longform") {
+      const b = await readBody(req);
+      const { startLongform } = await import("./longform.js");
+      return json(res, 202, startLongform(String(b.prompt ?? ""), String(b.aspect ?? "16:9"))), true;
+    }
+    if (req.method === "GET" && p === "/api/longform") {
+      const { getLongform } = await import("./longform.js");
+      return json(res, 200, getLongform(url.searchParams.get("job") ?? "") ?? { error: "unknown long-form job" }), true;
+    }
     if (req.method === "POST" && p === "/api/generate") {
       const b = await readBody(req);
       if (!pickRoute(b.model ?? "seedance-2.0"))
@@ -240,6 +283,7 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL): Promise
 
 export function startServer(port = 4317): Promise<{ url: string; close: () => void }> {
   return new Promise((resolve) => {
+    void loadLocalKeys().then(() => {
     const server = createServer(async (req, res) => {
       const url = new URL(req.url ?? "/", `http://localhost:${port}`);
       if (url.pathname.startsWith("/api/")) {
@@ -249,6 +293,7 @@ export function startServer(port = 4317): Promise<{ url: string; close: () => vo
       }
       await serveStatic(res, url.pathname);
     });
-    server.listen(port, () => resolve({ url: `http://localhost:${port}`, close: () => server.close() }));
+    server.listen(port, "127.0.0.1", () => resolve({ url: `http://localhost:${port}`, close: () => server.close() }));
+    });
   });
 }

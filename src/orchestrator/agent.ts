@@ -13,12 +13,13 @@ import { CATALOG } from "../providers/catalog.js";
 import { listCharacters } from "../soul.js";
 import { listLocations } from "../locations.js";
 import { StoryboardSchema, sanitize, type Storyboard } from "./plan.js";
+import { reviewStoryboard } from "../director/production.js";
 
 export interface AgentState {
   title: string;
   model: string;
   character?: string;
-  shots: Array<{ subject: string; presets: string[]; cinema?: Record<string, string>; durationSec?: number; narration?: string }>;
+  shots: Array<{ subject: string; presets: string[]; cinema?: Record<string, string>; durationSec?: number; narration?: string; negativePrompt?: string; continuity?: string; audioNotes?: string }>;
   done: boolean;
 }
 
@@ -80,9 +81,20 @@ export const TOOLS: ToolDef[] = [
           cinema: { type: "object", description: "cinema option ids by group, e.g. {body:'arri-alexa',focal:'f85'}" },
           durationSec: { type: "number" },
           narration: { type: "string" },
+          negativePrompt: { type: "string" },
+          continuity: { type: "string" },
+          audioNotes: { type: "string" },
         },
         required: ["subject"],
       },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "review_storyboard",
+      description: "Run the production quality gate on every planned shot. Call after all shots are added and repair issues before finalize.",
+      parameters: { type: "object", properties: {}, required: [] },
     },
   },
   {
@@ -125,8 +137,12 @@ export function runToolCall(name: string, args: any, state: AgentState): string 
     case "add_shot": {
       const presets = Array.isArray(args?.presets) ? args.presets.filter((p: string) => PRESET_IDS.has(p)) : [];
       const cinema = args?.cinema && typeof args.cinema === "object" ? args.cinema : undefined;
-      state.shots.push({ subject: String(args?.subject ?? ""), presets, cinema, durationSec: args?.durationSec, narration: args?.narration });
+      state.shots.push({ subject: String(args?.subject ?? ""), presets, cinema, durationSec: args?.durationSec, narration: args?.narration, negativePrompt: args?.negativePrompt, continuity: args?.continuity, audioNotes: args?.audioNotes });
       return `shot ${state.shots.length} added`;
+    }
+    case "review_storyboard": {
+      const result = reviewStoryboard(state.shots.map((shot) => ({ subject: shot.subject, presets: shot.presets, cinema: shot.cinema, durationSec: shot.durationSec, continuity: shot.continuity, transition: shot.cinema?.transition })));
+      return JSON.stringify({ score: result.score, passed: result.passed, issues: result.issues, shotIssues: result.shotResults.map((shot, index) => ({ shot: index + 1, issues: shot.issues })) });
     }
     case "finalize":
       state.done = true;
@@ -141,8 +157,8 @@ function systemPrompt(): string {
   const models = CATALOG.filter((m) => ["t2v", "i2v", "both"].includes(m.kind)).map((m) => m.id).join(", ");
   return [
     "You are the openfield Director, an expert AI filmmaker.",
-    "Turn the user's brief into a tight, well-directed shot list.",
-    "Workflow: call set_project first (pick a title and one model), then for each shot call add_shot with a concrete subject, fitting preset ids, and an optional cinema selection. Call finalize when done.",
+    "Turn the user's brief into a well-directed film sequence with emotional arc, continuity, pacing and model-aware sound design.",
+    "Workflow: call set_project first (pick a title and one model), then for each shot call add_shot with a concrete subject, fitting preset ids, cinema controls, continuity state, negative prompt and sound notes. Before finalize, call review_storyboard; repair missing direction, continuity and transitions, review again, then finalize.",
     `Use search_presets to discover ids — preset categories: ${cats}. Use list_cinema for camera option ids. Use list_characters if the brief needs a recurring person.`,
     `Available models: ${models}. Keep shots to a focused sequence (3-6 unless asked otherwise). Only use ids returned by the tools.`,
   ].join("\n");
@@ -159,7 +175,7 @@ export async function agentDirect(
   opts: { character?: string; maxSteps?: number; onStep?: (msg: string) => void } = {},
 ): Promise<AgentResult> {
   const log = opts.onStep ?? (() => {});
-  const state: AgentState = { title: "Untitled", model: CATALOG[0].id, character: opts.character, shots: [], done: false };
+  const state: AgentState = { title: "Untitled", model: CATALOG.find((entry) => ["t2v", "i2v", "both"].includes(entry.kind))?.id ?? "seedance-2.0", character: opts.character, shots: [], done: false };
   const messages: ChatMessage[] = [
     { role: "system", content: systemPrompt() },
     { role: "user", content: brief },

@@ -1,3 +1,5 @@
+import { DIRECTOR_ENHANCEMENTS } from "./production.js";
+
 // The Shotlist Director system prompt (BACKLOT DOC 07 §7.3), adapted for
 // openfield. This is the actual cinematographer brain — it compiles a script +
 // locked element manifest into a Global Style Prefix plus per-scene prompts in
@@ -96,7 +98,9 @@ JSON with every other scene byte-identical. Preserve scene codes.
 - English prompts only, regardless of input language.
 - Use ONLY handles present in the manifest; never invent an @handle.
 - Every prompt must stand alone: prefix + body is a complete, submittable generation.
-- Output ONLY the JSON. No commentary, no markdown fences.`;
+- Output ONLY the JSON. No commentary, no markdown fences.
+
+${DIRECTOR_ENHANCEMENTS}`;
 
 export function directorUserMessage(input: {
   script: string;

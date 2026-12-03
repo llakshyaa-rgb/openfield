@@ -3,7 +3,7 @@
 // this is where "hella options" lives.
 
 export interface Route {
-  provider: "fal" | "replicate" | "custom";
+  provider: "fal" | "replicate" | "custom" | "comfy" | "agnes" | "zhipu";
   providerModel: string;
 }
 
@@ -17,6 +17,69 @@ export interface ModelEntry {
 }
 
 export const CATALOG: ModelEntry[] = [
+  {
+    id: "agnes-video-flash",
+    label: "Agnes Video 2.5 Flash (720p)",
+    kind: "t2v",
+    routes: [{ provider: "agnes", providerModel: "agnes-video-2.5-flash" }],
+  },
+  {
+    id: "cogvideox-flash",
+    label: "Zhipu CogVideoX-Flash (Free API)",
+    kind: "both",
+    routes: [{ provider: "zhipu", providerModel: "cogvideox-flash" }],
+  },
+  { id: "flux-3-image-comfy", label: "FLUX 3 Image (Comfy Router)", kind: "image", routes: [{ provider: "comfy", providerModel: "bfl/flux-3-image" }] },
+  { id: "nano-banana-2.1-comfy", label: "Nano Banana 2.1 (Comfy Router)", kind: "image", routes: [{ provider: "comfy", providerModel: "vertexai/gemini-nano-banana-2.1" }] },
+  { id: "nano-banana-pro-comfy", label: "Nano Banana Pro (Comfy Router)", kind: "image", routes: [{ provider: "comfy", providerModel: "vertexai/gemini-3-pro-image" }] },
+  { id: "qwen-image-3-comfy", label: "Qwen Image 3.0 (Comfy Router)", kind: "image", routes: [{ provider: "comfy", providerModel: "qwen/qwen-image-3.0" }] },
+  { id: "seedream-5-flash-comfy", label: "Seedream 5.0 Flash (Comfy Router)", kind: "image", routes: [{ provider: "comfy", providerModel: "byteplus/seedream-5-0-flash-260915" }] },
+  { id: "seedream-5-pro-comfy", label: "Seedream 5.0 Pro (Comfy Router)", kind: "image", routes: [{ provider: "comfy", providerModel: "byteplus/seedream-5-0-pro-260628" }] },
+  { id: "kling-image-o1-comfy", label: "Kling Image O1 (Comfy Router)", kind: "image", routes: [{ provider: "comfy", providerModel: "kling/kling-image-o1" }] },
+  { id: "gpt-image-2-comfy", label: "GPT Image 2 (Comfy Router)", kind: "image", routes: [{ provider: "comfy", providerModel: "openai/gpt-image-2" }] },
+  { id: "grok-imagine-image-comfy", label: "Grok Imagine Image 2.0 (Comfy Router)", kind: "image", routes: [{ provider: "comfy", providerModel: "xai/grok-imagine-image-2.0" }] },
+
+  {
+    id: "seedance-2.5",
+    label: "ByteDance Seedance 2.5 (Comfy Router)",
+    kind: "both",
+    routes: [{ provider: "comfy", providerModel: "byteplus/dreamina-seedance-2-5-260628" }],
+  },
+  {
+    id: "kling-3-omni",
+    label: "Kling 3.0 Omni (Comfy Router)",
+    kind: "both",
+    routes: [{ provider: "comfy", providerModel: "kling/kling-v3-omni" }],
+  },
+  {
+    id: "veo-3.1-comfy",
+    label: "Google Veo 3.1 (Comfy Router)",
+    kind: "both",
+    routes: [{ provider: "comfy", providerModel: "veo/veo-3.1-generate-001" }],
+  },
+  {
+    id: "wan-3.0-comfy",
+    label: "Alibaba Wan 3.0 (Comfy Router)",
+    kind: "both",
+    routes: [{ provider: "comfy", providerModel: "wan/wan3.0-video" }],
+  },
+  {
+    id: "ltx-2.5-pro-comfy",
+    label: "LTX 2.5 Pro (Comfy Router, text-to-video)",
+    kind: "t2v",
+    routes: [{ provider: "comfy", providerModel: "ltx/ltx-2-5-pro" }],
+  },
+  { id: "veo-3.1-fast-comfy", label: "Google Veo 3.1 Fast (Comfy Router)", kind: "both", routes: [{ provider: "comfy", providerModel: "veo/veo-3.1-fast-generate-001" }] },
+  { id: "ltx-2.5-fast-comfy", label: "LTX 2.5 Fast (Comfy Router)", kind: "t2v", routes: [{ provider: "comfy", providerModel: "ltx/ltx-2-5-fast" }] },
+  { id: "flux-3-video-comfy", label: "FLUX 3 Video (Comfy Router)", kind: "both", routes: [{ provider: "comfy", providerModel: "bfl/flux-3-video" }] },
+  { id: "grok-imagine-video-comfy", label: "Grok Imagine Video 1.5 (Comfy Router)", kind: "both", routes: [{ provider: "comfy", providerModel: "xai/grok-imagine-video-1.5" }] },
+  {
+    id: "minimax-h3-comfy",
+    label: "MiniMax H3 (Comfy Router)",
+    kind: "both",
+    routes: [{ provider: "comfy", providerModel: "minimax/minimax-h3" }],
+  },
+
   {
     id: "seedance-2.0",
     label: "ByteDance Seedance 2.0",
