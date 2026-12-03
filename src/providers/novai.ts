@@ -38,7 +38,6 @@ export const novai: Provider = {
         prompt: params.prompt.trim(),
         duration: 6,
         resolution: params.resolution === "480p" ? "480p" : "720p",
-        ratio: params.aspectRatio ?? "16:9",
         ...(params.image ? { image: params.image } : {}),
       }),
       signal: AbortSignal.timeout(120_000),
