@@ -3,7 +3,7 @@
 // this is where "hella options" lives.
 
 export interface Route {
-  provider: "fal" | "replicate" | "custom" | "comfy" | "agnes" | "zhipu";
+  provider: "fal" | "replicate" | "custom" | "comfy" | "agnes" | "zhipu" | "novai";
   providerModel: string;
 }
 
@@ -28,6 +28,12 @@ export const CATALOG: ModelEntry[] = [
     label: "Zhipu CogVideoX-Flash (Free API)",
     kind: "both",
     routes: [{ provider: "zhipu", providerModel: "cogvideox-flash" }],
+  },
+  {
+    id: "novai-cogvideox-flash",
+    label: "NovAI CogVideoX-Flash (6s clips)",
+    kind: "t2v",
+    routes: [{ provider: "novai", providerModel: "cogvideox-flash" }],
   },
   { id: "flux-3-image-comfy", label: "FLUX 3 Image (Comfy Router)", kind: "image", routes: [{ provider: "comfy", providerModel: "bfl/flux-3-image" }] },
   { id: "nano-banana-2.1-comfy", label: "Nano Banana 2.1 (Comfy Router)", kind: "image", routes: [{ provider: "comfy", providerModel: "vertexai/gemini-nano-banana-2.1" }] },
