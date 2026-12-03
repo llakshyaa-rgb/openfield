@@ -414,7 +414,7 @@
               <textarea id="prompt" placeholder="Describe your scene — use @ to add a character">${ST.prompt || ST._seed || ""}</textarea><textarea id="negative-prompt" placeholder="Avoid (optional): unwanted text, flicker, warped hands…" style="min-height:42px;max-width:100%;font-size:12px">${ST.negativePrompt || ""}</textarea>
               <div class="mentions hidden" id="mentions"></div>
               <button class="genbtn" id="gen"><span class="tri"></span> Generate</button>
-              <div class="prompt-tools"><button class="btn" id="enhance">Enhance prompt</button><button class="btn" id="build-longform">Build 60s video</button><span class="hint" id="longform-state">10 × 6s NovAI clips → JSON2Video</span><button class="btn" id="addframe">First frame</button><input id="framefile" type="file" accept="image/png,image/jpeg,image/webp" hidden /><button class="btn" id="addendframe">Last frame</button><input id="endframefile" type="file" accept="image/png,image/jpeg,image/webp" hidden /><button class="btn" id="addrefs">Reference images</button><input id="reffiles" type="file" accept="image/png,image/jpeg,image/webp" multiple hidden /><span class="file-name" id="ref-name">No extra references</span><span class="file-name" id="frame-name">${ST.startFrame ? "Start frame attached" : "No start frame"}</span><span class="hint" id="enhance-state">AI prompt refinement uses your configured LLM.</span></div>
+              <div class="prompt-tools"><button class="btn" id="enhance">Enhance prompt</button><button class="btn" id="build-longform">Build 60s video</button><span class="hint" id="longform-state">5 × 6s clips looped into 60s by JSON2Video</span><button class="btn" id="addframe">First frame</button><input id="framefile" type="file" accept="image/png,image/jpeg,image/webp" hidden /><button class="btn" id="addendframe">Last frame</button><input id="endframefile" type="file" accept="image/png,image/jpeg,image/webp" hidden /><button class="btn" id="addrefs">Reference images</button><input id="reffiles" type="file" accept="image/png,image/jpeg,image/webp" multiple hidden /><span class="file-name" id="ref-name">No extra references</span><span class="file-name" id="frame-name">${ST.startFrame ? "Start frame attached" : "No start frame"}</span><span class="hint" id="enhance-state">AI prompt refinement uses your configured LLM.</span></div>
             </div>
             <div class="controls">
               <div class="seg" id="mode"><button data-m="image" class="${ST.mode === "image" ? "on" : ""}">Image</button><button data-m="video" class="${ST.mode === "video" ? "on" : ""}">Video</button></div>
@@ -905,7 +905,7 @@
         const fields = [
           ["AGNES_API_KEY", "Agnes AI API key", "Agnes video generation"],
           ["ZHIPU_API_KEY", "Zhipu BigModel API key", "CogVideoX-Flash video generation"],
-          ["NOVAI_API_KEY", "NovAI API key", "Free six-second CogVideoX clips (daily limit; watermark on free account)"],
+          ["NOVAI_API_KEY", "NovAI API key", "Free six-second CogVideoX clips (5 daily on free tier; watermark may apply)"],
           ["JSON2VIDEO_API_KEY", "JSON2Video API key", "Stitch clips into a finished video (600 free render seconds)"],
           ["FAL_KEY", "fal.ai API key", "Video and image generation"],
           ["REPLICATE_API_TOKEN", "Replicate API token", "Video and image generation"],
