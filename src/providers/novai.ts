@@ -61,7 +61,7 @@ export const novai: Provider = {
     const data = await readJson(response);
     if (!response.ok) return { id: jobId, status: "failed", error: messageOf(data), raw: data };
     const status = statusOf(data.status ?? data.task_status);
-    const outputUrl = data.video_url ?? data.video_result?.[0]?.url ?? data.url;
+    const outputUrl = data.video_url ?? data.video_result?.[0]?.url ?? data.videos?.[0]?.url ?? data.output?.video_url ?? data.url;
     return {
       id: jobId,
       status: status === "succeeded" && !outputUrl ? "running" : status,
