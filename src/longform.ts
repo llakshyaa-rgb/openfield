@@ -8,7 +8,7 @@ interface LongformJob {
   status: LongformStatus;
   prompt: string;
   completedClips: number;
-  totalClips: 5;
+  totalClips: 10;
   clipUrls: string[];
   outputUrl?: string;
   error?: string;
@@ -81,9 +81,14 @@ async function run(job: LongformJob, aspect: string) {
   try {
     const shotPrompts = [
       "Opening wide establishing shot",
-      "Move closer to the main subject, medium shot",
+      "Slowly move closer to the main subject, medium shot",
       "Show the main action from a new camera angle",
       "A detailed close-up of the action and environment",
+      "A smooth tracking shot that develops the action",
+      "A wider environmental shot showing the surroundings",
+      "A low-angle cinematic shot of the main subject",
+      "A close detail shot that advances the same moment",
+      "A moving perspective shot building toward the climax",
       "Closing cinematic shot that resolves the moment",
     ];
     job.status = "generating";
@@ -115,7 +120,7 @@ export function startLongform(prompt: string, aspect = "16:9") {
   if (!prompt.trim()) throw new Error("Enter a prompt before building a long video.");
   const job: LongformJob = {
     id: id(), status: "queued", prompt: prompt.trim(), completedClips: 0,
-    totalClips: 5, clipUrls: [], createdAt: Date.now(),
+    totalClips: 10, clipUrls: [], createdAt: Date.now(),
   };
   jobs.set(job.id, job);
   void run(job, aspect);
