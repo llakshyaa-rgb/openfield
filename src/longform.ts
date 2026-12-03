@@ -8,7 +8,7 @@ interface LongformJob {
   status: LongformStatus;
   prompt: string;
   completedClips: number;
-  totalClips: 10;
+  totalClips: 5;
   clipUrls: string[];
   outputUrl?: string;
   error?: string;
@@ -43,7 +43,7 @@ async function waitForClip(task: Job): Promise<string> {
 async function assemble(urls: string[], aspect: string): Promise<string> {
   const key = process.env.JSON2VIDEO_API_KEY?.trim();
   if (!key) throw new Error("Missing JSON2VIDEO_API_KEY.");
-  const resolution = aspect === "9:16" ? "full-hd-portrait" : "full-hd";
+  const resolution = aspect === "9:16" ? "instagram-story" : "full-hd";
   const response = await fetch("https://api.json2video.com/v2/movies", {
     method: "POST",
     headers: { "x-api-key": key, "Content-Type": "application/json" },
@@ -51,8 +51,8 @@ async function assemble(urls: string[], aspect: string): Promise<string> {
       resolution,
       scenes: urls.map((src, index) => ({
         comment: `OpenField shot ${index + 1}`,
-        duration: 6,
-        elements: [{ type: "video", src, duration: 6, resize: "cover", position: "center-center" }],
+        duration: 12,
+        elements: [{ type: "video", src, duration: 12, loop: 2, resize: "cover", position: "center-center" }],
       })),
     }),
     signal: AbortSignal.timeout(60_000),
@@ -81,17 +81,11 @@ async function run(job: LongformJob, aspect: string) {
   try {
     const shotPrompts = [
       "Opening wide establishing shot",
-      "Slowly move closer to the main subject, medium shot",
+      "Move closer to the main subject, medium shot",
       "Show the main action from a new camera angle",
-      "A detailed close-up of the action and environment",
-      "A smooth tracking shot that develops the action",
-      "A wider environmental shot showing the surroundings",
-      "A low-angle cinematic shot of the main subject",
-      "A close detail shot that advances the same moment",
-      "A moving perspective shot building toward the climax",
+      "A detailed close-up that advances the action",
       "Closing cinematic shot that resolves the moment",
-    ];
-    job.status = "generating";
+    ];    job.status = "generating";
     for (let i = 0; i < shotPrompts.length; i++) {
       const task = await novai.create({
         prompt: `${job.prompt}. ${shotPrompts[i]}. Maintain the same subject, visual style, location, lighting and time of day as the other shots. Cinematic, coherent motion.`,
@@ -120,7 +114,7 @@ export function startLongform(prompt: string, aspect = "16:9") {
   if (!prompt.trim()) throw new Error("Enter a prompt before building a long video.");
   const job: LongformJob = {
     id: id(), status: "queued", prompt: prompt.trim(), completedClips: 0,
-    totalClips: 10, clipUrls: [], createdAt: Date.now(),
+    totalClips: 5, clipUrls: [], createdAt: Date.now(),
   };
   jobs.set(job.id, job);
   void run(job, aspect);
