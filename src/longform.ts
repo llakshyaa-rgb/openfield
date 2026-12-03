@@ -85,7 +85,8 @@ async function run(job: LongformJob, aspect: string) {
       "Show the main action from a new camera angle",
       "A detailed close-up that advances the action",
       "Closing cinematic shot that resolves the moment",
-    ];    job.status = "generating";
+    ];
+    job.status = "generating";
     for (let i = 0; i < shotPrompts.length; i++) {
       const task = await novai.create({
         prompt: `${job.prompt}. ${shotPrompts[i]}. Maintain the same subject, visual style, location, lighting and time of day as the other shots. Cinematic, coherent motion.`,
